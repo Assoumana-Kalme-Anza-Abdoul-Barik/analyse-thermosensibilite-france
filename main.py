@@ -2,6 +2,7 @@ import os
 from src.config import FICHIER_ECO, FICHIER_METEO
 from src.download import telecharger_eco2mix, telecharger_meteo
 from src.preprocessing import traiter_et_fusionner
+from src.visualization import visualiser_thermosensibilite
 
 # =========================================================================================
 # ORCHESTRATION DU PIPELINE
@@ -9,9 +10,7 @@ from src.preprocessing import traiter_et_fusionner
 if __name__ == "__main__":
     print("🚀 Démarrage du pipeline Data Science")
 
-    # 1. ACQUISITION (Si les fichiers n'existent pas déjà)
-    # RAPPEL : Pour voir les nouvelles colonnes (Nucléaire, etc.), 
-    # supprime manuellement 'data/eco2mix_2016_2024.csv' avant de lancer.
+    # 1. ACQUISITION
     if not os.path.exists(FICHIER_ECO):
         telecharger_eco2mix()
     else:
@@ -30,5 +29,10 @@ if __name__ == "__main__":
             print("\n✅ PIPELINE TERMINÉ AVEC SUCCÈS.")
             print("   Aperçu du dataset final :")
             print(df_final.head())
+            
+            # 3. VISUALISATION
+            print("\n📊 Lancement de la visualisation...")
+            visualiser_thermosensibilite(df_final)
+            
     else:
         print("\n❌ Erreur : Impossible de lancer la fusion, des fichiers sont manquants.")
