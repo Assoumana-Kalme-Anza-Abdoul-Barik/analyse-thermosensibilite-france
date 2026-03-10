@@ -1,0 +1,21 @@
+# ================================
+# Qualité du code / Linting
+# ================================
+pycodestyle   # Vérifie le respect du style PEP8
+autopep8      # Corrige automatiquement le style du code selon PEP8
+mypy          # Vérification statique des types Python
+
+# ================================
+# Analyse de données
+# ================================
+pandas       
+
+# ================================
+# Exploration et notebooks
+# ================================
+jupyter       
+
+# ================================
+# Utilitaires
+# ================================
+tqdm          # Barre de progression pour les boucles et traitements longs
