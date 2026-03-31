@@ -1,0 +1,14 @@
+# ================================
+# Analyse de données
+# ================================
+pandas       
+
+# ================================
+# Exploration et notebooks
+# ================================
+jupyter       
+
+# ================================
+# Utilitaires
+# ================================
+tqdm          # Barre de progression pour les boucles et traitements longs
