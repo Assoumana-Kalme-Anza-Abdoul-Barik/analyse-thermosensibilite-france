@@ -1,9 +1,10 @@
 """
-Module de prétraitement et fusion des données brutes.
+Module de prétraitement, fusion et enrichissement des données brutes.
 
 Charge les CSV produits par ``src.download``, normalise les colonnes
-et les noms de regions, puis joint les données Eco2Mix et météo en un
-dataset journalier unique par region.
+et les noms de regions, joint les données Eco2Mix et météo en un
+dataset journalier unique par region, puis calcule des variables
+supplémentaires utiles à l'analyse de thermosensibilité.
 
 Le fichier résultant est écrit dans ``FICHIER_FINAL`` (séparateur ';').
 """
@@ -11,6 +12,7 @@ Le fichier résultant est écrit dans ``FICHIER_FINAL`` (séparateur ';').
 import os
 import unicodedata
 
+import numpy as np
 import pandas as pd
 
 from src.config import (
@@ -56,7 +58,12 @@ def normaliser_texte(text):
     return text.upper().strip()
 
 
-def traiter_et_fusionner():
+def compute_hdd(temp: pd.Series, base: float = 15.0) -> pd.Series:
+    """Calcule les Heating Degree Days (HDD)."""
+    return np.maximum(0, base - temp)
+
+
+def load_data():
     """Charge, normalise et fusionne les données météo et électricité.
 
     Étapes du traitement :
@@ -69,7 +76,6 @@ def traiter_et_fusionner():
     5. Normalisation des noms de regions (sans accents, majuscules).
     6. Agrégation journalière (moyenne) pour chaque source.
     7. Jointure interne sur ['region', 'date'].
-    8. Sauvegarde du dataset final dans ``FICHIER_FINAL``.
 
     Returns
     -------
@@ -105,11 +111,14 @@ def traiter_et_fusionner():
             print(f"   Colonnes actuelles : {list(df.columns)}")
             return None
 
-    # Conversion des dates et normalisation des regions pour les deux sources
-    for df in [df_eco, df_meteo]:
-        df['date'] = pd.to_datetime(df['date'], utc=True).dt.tz_convert(
-            'Europe/Paris').dt.tz_localize(None).dt.normalize()
-        df['region'] = df['region'].apply(normaliser_texte)
+    # Conversion des dates source par source
+    df_eco['date'] = pd.to_datetime(df_eco['date'], utc=True).dt.tz_convert(
+        'Europe/Paris').dt.tz_localize(None).dt.normalize()
+    df_meteo['date'] = pd.to_datetime(df_meteo['date']).dt.normalize()
+
+    # Normalisation des noms de regions
+    df_eco['region'] = df_eco['region'].apply(normaliser_texte)
+    df_meteo['region'] = df_meteo['region'].apply(normaliser_texte)
 
     # Agrégation journalière : moyenne de toutes les colonnes numériques
     df_eco = df_eco.groupby(
@@ -127,11 +136,99 @@ def traiter_et_fusionner():
         print("ALERTE : La fusion a donné 0 ligne.")
         return None
 
-    # Sauvegarde du dataset final
-    df_final.to_csv(FICHIER_FINAL, index=False, sep=';')
-
-    print(f"FUSION : {len(df_final)} lignes "
-          f"-> Sauvegardé dans {FICHIER_FINAL}")
-    print(f"   Colonnes incluses : {list(df_final.columns)}")
+    print(f"FUSION : {len(df_final)} lignes")
+    print(f"   Colonnes fusionnées : {list(df_final.columns)}")
 
     return df_final
+
+
+def enrich(df: pd.DataFrame) -> pd.DataFrame:
+    """Ajoute les variables dérivées nécessaires à l'analyse."""
+    if df is None:
+        return None
+
+    df = df.copy()
+
+    # Nettoyage minimal avant enrichissement
+    df = df.dropna(subset=['temperature', 'consommation'])
+
+    # Indicateur de besoin de chauffage
+    df['HDD'] = compute_hdd(df['temperature'])
+
+    # Variables calendaires
+    df['annee'] = df['date'].dt.year
+    df['mois'] = df['date'].dt.month
+    df['jour_semaine'] = df['date'].dt.dayofweek
+    df['is_weekend'] = df['jour_semaine'] >= 5
+
+    # Saison météorologique
+    df['saison'] = df['mois'].map({
+        12: 'Hiver', 1: 'Hiver', 2: 'Hiver',
+        3: 'Printemps', 4: 'Printemps', 5: 'Printemps',
+        6: 'Été', 7: 'Été', 8: 'Été',
+        9: 'Automne', 10: 'Automne', 11: 'Automne',
+    })
+
+    return df
+
+
+def detect_vagues_froid(
+    df: pd.DataFrame,
+    seuil: float = 5,
+    duree_min: int = 3,
+) -> pd.DataFrame:
+    """Détecte les vagues de froid par région."""
+    if df is None:
+        return None
+
+    df = df.copy()
+    df['vague_froid'] = False
+
+    for region in df['region'].dropna().unique():
+        mask = df['region'] == region
+        sub = df.loc[mask].sort_values('date').copy()
+        cold = sub['temperature'] < seuil
+
+        # Identifie les séquences consécutives de jours froids
+        grp = (cold != cold.shift()).cumsum()
+
+        for _, group in sub.groupby(grp):
+            if group['temperature'].iloc[0] < seuil and len(group) >= duree_min:
+                df.loc[group.index, 'vague_froid'] = True
+
+    return df
+
+
+def traiter_et_fusionner():
+    """Charge, normalise, fusionne et sauvegarde le dataset brut fusionné."""
+    df_final = load_data()
+
+    if df_final is None:
+        return None
+
+    df_final.to_csv(FICHIER_FINAL, index=False, sep=';')
+    print(f"   Dataset fusionné sauvegardé dans {FICHIER_FINAL}")
+
+    return df_final
+
+
+def preprocess():
+    """Exécute le pipeline complet de prétraitement enrichi."""
+    df = load_data()
+    df = enrich(df)
+    df = detect_vagues_froid(df)
+
+    if df is None:
+        return None
+
+    df.to_csv(FICHIER_FINAL, index=False, sep=';')
+    print(f"Dataset enrichi prêt : {FICHIER_FINAL}")
+
+    return df
+
+
+if __name__ == "__main__":
+    df = preprocess()
+
+    if df is not None:
+        print(df.head())

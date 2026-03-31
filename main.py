@@ -4,7 +4,7 @@ Point d'entrée du pipeline - Thermosensibilité Électricité France.
 Orchestre les trois étapes du pipeline Data Science :
 
 1. Acquisition  : téléchargement Eco2Mix + météo (ignoré si déjà présent).
-2. Traitement   : normalisation et fusion des deux sources de données.
+2. Traitement   : normalisation, fusion et enrichissement des données.
 3. Visualisation: génération des graphiques de thermosensibilité.
 
 Usage
@@ -16,7 +16,7 @@ import os
 
 from src.config import FICHIER_ECO, FICHIER_METEO
 from src.download import telecharger_eco2mix, telecharger_meteo
-from src.preprocessing import traiter_et_fusionner
+from src.preprocessing import preprocess
 from src.visualization import visualiser_thermosensibilite
 
 # =============================================================================
@@ -42,11 +42,11 @@ if __name__ == "__main__":
         print("Fichier Météo déjà présent (téléchargement ignoré).")
 
     # -------------------------------------------------------------------------
-    # 2. TRAITEMENT ET FUSION
+    # 2. TRAITEMENT ET ENRICHISSEMENT
     # -------------------------------------------------------------------------
 
     if os.path.exists(FICHIER_ECO) and os.path.exists(FICHIER_METEO):
-        df_final = traiter_et_fusionner()
+        df_final = preprocess()
 
         if df_final is not None:
             print("\nPIPELINE TERMINÉ AVEC SUCCÈS.")
