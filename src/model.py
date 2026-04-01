@@ -103,21 +103,17 @@ def preparer_panel(df: pd.DataFrame) -> pd.DataFrame:
         else:
             warnings.warn(f"Colonne '{col}' absente du DataFrame.")
 
-    # Création des variables muettes pour la saison
+   # PAR CELUI-CI :
     if "saison" in df.columns:
-        df = pd.get_dummies(
-            df,
-            columns=["saison"],
-            drop_first=True,  # Évite la colinéarité
-            dtype=int
-        )
+        # On crée une seule variable binaire : 1 si Hiver, 0 sinon
+        df["is_hiver"] = (df["saison"] == "Hiver").astype(int)
 
-    return df.set_index(["region", "date"]).sort_index()
+        return df.set_index(["region", "date"]).sort_index()
 
 
 def get_colonnes_saison(df_panel: pd.DataFrame) -> List[str]:
     """Retourne les colonnes de dummies saison présentes dans le panel."""
-    return [col for col in df_panel.columns if col.startswith("saison_")]
+    return ["is_hiver"] if "is_hiver" in df_panel.columns else []
 
 
 def filtrer_periode(df_panel: pd.DataFrame, start: str, end: str) -> pd.DataFrame:
