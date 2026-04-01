@@ -3,6 +3,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
 import numpy as np
+import seaborn as sns
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding='utf-8')
@@ -79,8 +80,25 @@ def plot_beta_par_annee(results_df: pd.DataFrame) -> None:
 # =========================================================
 # GRAPH 3 - Carte regionale
 # =========================================================
-def plot_carte_regionale(results_df: pd.DataFrame, coords: dict) -> None:
+def plot_carte_regionale(results_df: pd.DataFrame, coords: dict = None) -> None:
     """Carte simple (scatter geo) des beta regionaux."""
+    
+    # Coordonnées par défaut si non fournies
+    if coords is None:
+        coords = {
+            "Auvergne-Rhône-Alpes": (45.7640, 4.8357),
+            "Bourgogne-Franche-Comté": (47.2805, 4.9994),
+            "Bretagne": (48.2020, -2.9326),
+            "Centre-Val de Loire": (47.7516, 1.6751),
+            "Grand Est": (48.6998, 6.1878),
+            "Hauts-de-France": (50.4801, 2.7937),
+            "Île-de-France": (48.8499, 2.6370),
+            "Normandie": (49.1829, 0.3707),
+            "Nouvelle-Aquitaine": (45.7087, 0.6269),
+            "Occitanie": (43.8927, 3.2828),
+            "Pays de la Loire": (47.7633, -0.3299),
+            "Provence-Alpes-Côte d'Azur": (43.9352, 6.0679),
+        }
 
     agg = results_df.groupby("region")["beta"].mean().reset_index()
 
@@ -137,3 +155,139 @@ def plot_hiver_vs_ete(df: pd.DataFrame) -> None:
     plt.savefig(OUTPUT_DIR / "saisonnalite.png", dpi=150)
     plt.close()
     print("OK Graphique 4 sauvegarde")
+
+
+# =========================================================
+# GRAPH 5 - Histogrammes (Temperature et HDD)
+# =========================================================
+def plot_histogrammes(df: pd.DataFrame) -> None:
+    """Histogrammes des temperatures et HDD."""
+    
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+    
+    # Histogramme des temperatures
+    sns.histplot(df['temperature'], bins=30, kde=True, color='skyblue', ax=axes[0])
+    axes[0].set_title("Histogramme des temperatures")
+    axes[0].set_xlabel("Temperature (°C)")
+    
+    # Histogramme des HDD
+    sns.histplot(df['HDD'], bins=30, kde=True, color='salmon', ax=axes[1])
+    axes[1].set_title("Histogramme des HDD")
+    axes[1].set_xlabel("HDD (°C)")
+    
+    plt.tight_layout()
+    plt.savefig(OUTPUT_DIR / "histogrammes.png", dpi=150)
+    plt.close()
+    print("OK Graphique 5 sauvegarde")
+
+
+# =========================================================
+# GRAPH 6 - Nuages de points (Temperature vs Conso / HDD vs Conso)
+# =========================================================
+def plot_nuages_points(df: pd.DataFrame) -> None:
+    """Nuages de points Temperature vs Conso et HDD vs Conso."""
+    
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+    
+    # Temperature vs Consommation
+    axes[0].scatter(df['temperature'], df['consommation'], alpha=0.3, s=5)
+    axes[0].set_xlabel("Temperature (°C)")
+    axes[0].set_ylabel("Consommation (MW)")
+    axes[0].set_title("Temperature vs Consommation")
+    axes[0].grid(alpha=0.3)
+    
+    # HDD vs Consommation
+    axes[1].scatter(df['HDD'], df['consommation'], alpha=0.3, s=5, color='red')
+    axes[1].set_xlabel("HDD (°C)")
+    axes[1].set_ylabel("Consommation (MW)")
+    axes[1].set_title("HDD vs Consommation")
+    axes[1].grid(alpha=0.3)
+    
+    plt.tight_layout()
+    plt.savefig(OUTPUT_DIR / "nuages_points.png", dpi=150)
+    plt.close()
+    print("OK Graphique 6 sauvegarde")
+
+
+# =========================================================
+# GRAPH 7 - Boxplots par region
+# =========================================================
+def plot_boxplots_regions(df: pd.DataFrame) -> None:
+    """Distribution de la consommation par region."""
+    
+    plt.figure(figsize=(14, 6))
+    sns.boxplot(x='region', y='consommation', data=df)
+    plt.xticks(rotation=45)
+    plt.title("Distribution de la consommation par region")
+    plt.ylabel("Consommation (MW)")
+    plt.tight_layout()
+    plt.savefig(OUTPUT_DIR / "boxplots_regions.png", dpi=150)
+    plt.close()
+    print("OK Graphique 7 sauvegarde")
+
+
+# =========================================================
+# GRAPH 8 - Vagues de froid (consommation semaine vs weekend)
+# =========================================================
+def plot_vagues_froid(df: pd.DataFrame) -> None:
+    """Consommation moyenne pendant les vagues de froid."""
+    
+    # Filtrer les vagues de froid
+    vagues_froid = df[df['temperature'] < 5].copy()
+    
+    if len(vagues_froid) == 0:
+        print("Aucune vague de froid detectee")
+        return
+    
+    vagues_froid['type_jour'] = vagues_froid['jour_semaine'].apply(
+        lambda x: 'week-end' if x >= 5 else 'semaine'
+    )
+    
+    cons_par_type = vagues_froid.groupby('type_jour')['consommation'].mean().reset_index()
+    
+    fig, ax = plt.subplots(figsize=(6, 4))
+    sns.barplot(x='type_jour', y='consommation', data=cons_par_type, palette='coolwarm', ax=ax)
+    ax.set_title("Consommation moyenne pendant les vagues de froid")
+    ax.set_ylabel("Consommation (MW)")
+    ax.set_xlabel("Type de jour")
+    
+    plt.tight_layout()
+    plt.savefig(OUTPUT_DIR / "vagues_froid.png", dpi=150)
+    plt.close()
+    print("OK Graphique 8 sauvegarde")
+
+
+# =========================================================
+# GRAPH 9 - Matrice de correlation
+# =========================================================
+def plot_matrice_correlation(df: pd.DataFrame) -> None:
+    """Matrice de correlation entre consommation, energie et temperature."""
+    
+    cols_corr = ['consommation', 'nucleaire', 'solaire', 'temperature', 'HDD']
+    
+    # Verifier que les colonnes existent
+    cols_dispo = [col for col in cols_corr if col in df.columns]
+    
+    corr_matrix = df[cols_dispo].corr()
+    
+    plt.figure(figsize=(8, 6))
+    sns.heatmap(corr_matrix, annot=True, fmt=".2f", cmap='coolwarm', vmin=-1, vmax=1)
+    plt.title("Matrice de correlation")
+    plt.tight_layout()
+    plt.savefig(OUTPUT_DIR / "matrice_correlation.png", dpi=150)
+    plt.close()
+    print("OK Graphique 9 sauvegarde")
+
+
+# =========================================================
+# Fonction pour generer tous les graphiques exploratoires
+# =========================================================
+def plot_all_exploratory(df: pd.DataFrame) -> None:
+    """Genere tous les graphiques d'analyse exploratoire."""
+    print("\n--- Generation des graphiques exploratoires ---")
+    plot_histogrammes(df)
+    plot_nuages_points(df)
+    plot_boxplots_regions(df)
+    plot_vagues_froid(df)
+    plot_matrice_correlation(df)
+    print("--- Graphiques exploratoires termines ---\n")
