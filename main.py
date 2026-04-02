@@ -3,51 +3,74 @@ sys.stdout.reconfigure(encoding='utf-8')
 
 from pathlib import Path
 from src.preprocessing import preprocess
-from src.model import fit_all_periodes, fit_par_annee
+from src.model import (
+    charger_donnees,
+    preparer_panel,
+    get_colonnes_saison,
+    run_thermosensibilite,
+)
 from src.visualization import (
     plot_scatter_temp_conso,
-    plot_beta_par_annee,
+    plot_beta_par_periode,
     plot_carte_regionale,
-    plot_hiver_vs_ete
+    plot_hiver_vs_ete,
+    plot_heatmap_beta_croise,
+    plot_all_exploratory,
+    plot_all_modelisation,
 )
-
-COORDS_REGIONS = {
-    "Ile-de-France": (48.85, 2.35),
-    "Auvergne-Rhone-Alpes": (45.75, 4.85),
-    "Bretagne": (48.11, -1.67),
-    "Hauts-de-France": (50.63, 3.06),
-    "Nouvelle-Aquitaine": (44.84, -0.58),
-    "Occitanie": (43.60, 1.44),
-    "Grand Est": (48.57, 7.75),
-    "Normandie": (49.18, -0.36),
-    "Pays de la Loire": (47.47, -0.55),
-    "Bourgogne-Franche-Comte": (47.28, 5.00),
-    "Centre-Val de Loire": (47.75, 1.67),
-    "Provence-Alpes-Cote d'Azur": (43.93, 6.07),
-}
 
 if __name__ == "__main__":
 
+    # ─────────────────────────────────────────────
+    # 1. PREPROCESSING
+    # ─────────────────────────────────────────────
     print("==> Chargement et preprocessing...")
     df = preprocess()
     df = df.dropna(subset=["consommation", "temperature", "HDD"])
 
+    # ─────────────────────────────────────────────
+    # 2. ANALYSE EXPLORATOIRE
+    # ─────────────────────────────────────────────
     print("==> Analyse exploratoire...")
     plot_scatter_temp_conso(df)
     plot_hiver_vs_ete(df)
+    plot_all_exploratory(df)
 
+    # ─────────────────────────────────────────────
+    # 3. MODÉLISATION
+    # ─────────────────────────────────────────────
     print("==> Modelisation...")
-    results_periodes = fit_all_periodes(df)
+    resultats = run_thermosensibilite(df)
+
+    df_panel              = resultats["panel"]
+    df_beta_periode       = resultats["beta_periode"]
+    df_beta_region        = resultats["beta_region"]
+    df_beta_croise_detail = resultats["beta_croise_detail"]
+    df_beta_croise_pivot  = resultats["beta_croise_pivot"]
+
+    # ─────────────────────────────────────────────
+    # 4. SAUVEGARDE DES RÉSULTATS
+    # ─────────────────────────────────────────────
+    print("==> Sauvegarde des resultats...")
     Path("data").mkdir(exist_ok=True)
-    results_periodes.to_csv("data/resultats_periodes.csv", index=False)
-    print(results_periodes)
+    df_beta_periode.to_csv("data/resultats_beta_periode.csv",       index=False)
+    df_beta_region.to_csv("data/resultats_beta_region.csv",         index=False)
+    df_beta_croise_detail.to_csv("data/resultats_beta_croise.csv",  index=False)
+    df_beta_croise_pivot.to_csv("data/resultats_beta_pivot.csv")
 
+    print(df_beta_periode)
+    print(df_beta_region)
+    print(df_beta_croise_pivot)
+
+    # ─────────────────────────────────────────────
+    # 5. VISUALISATIONS MODÉLISATION
+    # ─────────────────────────────────────────────
     print("==> Visualisations...")
-    plot_beta_par_annee(results_periodes)
-    plot_carte_regionale(results_periodes, COORDS_REGIONS)
-
-    print("==> Bonus modeles annuels...")
-    results_annees = fit_par_annee(df)
-    results_annees.to_csv("data/resultats_annees.csv", index=False)
+    plot_all_modelisation(
+        df                   = df,
+        df_beta_periode      = df_beta_periode,
+        df_beta_region       = df_beta_region,
+        df_beta_croise_pivot = df_beta_croise_pivot,
+    )
 
     print("==> Pipeline termine.")
