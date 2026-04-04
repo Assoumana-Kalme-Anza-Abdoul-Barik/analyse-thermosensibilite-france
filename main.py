@@ -19,11 +19,6 @@ import os
 from src.config import FICHIER_ECO, FICHIER_METEO
 from src.download import telecharger_eco2mix, telecharger_meteo
 from src.preprocessing import preprocess
-from src.visualization import (
-    plot_conso_mensuelle_regions,
-    plot_conso_temp_nationale,
-    plot_scatter_thermosensibilite,
-)
 
 # =============================================================================
 # ORCHESTRATION DU PIPELINE
@@ -59,13 +54,6 @@ if __name__ == "__main__":
             print("   Aperçu du dataset final :")
             print(df_final.head())
 
-            # -----------------------------------------------------------------
-            # 3. VISUALISATION
-            # -----------------------------------------------------------------
-            print("\nLancement de la visualisation...")
-            plot_conso_mensuelle_regions(df_final)
-            plot_conso_temp_nationale(df_final)
-            plot_scatter_thermosensibilite(df_final)
 
             # -----------------------------------------------------------------
             # 4. MODÉLISATION
