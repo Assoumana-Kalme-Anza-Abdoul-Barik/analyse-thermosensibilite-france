@@ -1,100 +1,183 @@
 """
 Point d'entrée du pipeline - Thermosensibilité Électricité France.
 
-Orchestre les cinq étapes du pipeline Data Science :
+Orchestre les étapes du pipeline Data Science :
 
-1. Acquisition  : téléchargement Eco2Mix + météo (ignoré si déjà présent).
-2. Traitement   : normalisation, fusion et enrichissement des données.
-3. Visualisation: génération des graphiques de thermosensibilité.
-4. Modélisation : estimation des coefficients β HDD par période et région.
-5. Audit        : validation économétrique du modèle.
+1. Acquisition
+2. Traitement
+3. Visualisation exploratoire
+4. Modélisation
+5. Audit économétrique
+6. Sauvegarde des résultats
 
 Usage
 -----
     python main.py
 """
 
+# =============================================================================
+# IMPORTS
+# =============================================================================
+
 import os
+from pathlib import Path
 
 from src.config import FICHIER_ECO, FICHIER_METEO
 from src.download import telecharger_eco2mix, telecharger_meteo
 from src.preprocessing import preprocess
+from src.model import run_thermosensibilite
+
+from src.visualization import (
+    plot_all_exploratory,
+    plot_all_modelisation,
+)
+
+from audit.tests_statistiques import (
+    executer_test_stationnarite,
+    executer_test_hausman,
+    executer_test_vif,
+)
+
 
 # =============================================================================
-# ORCHESTRATION DU PIPELINE
+# 1. ACQUISITION
 # =============================================================================
 
-if __name__ == "__main__":
-    print("Démarrage du pipeline")
+def acquisition():
+    print("\n==> Acquisition des données...")
 
-    # -------------------------------------------------------------------------
-    # 1. ACQUISITION
-    # -------------------------------------------------------------------------
-
-    # Téléchargement ignoré si le fichier CSV existe déjà
     if not os.path.exists(FICHIER_ECO):
         telecharger_eco2mix()
     else:
-        print("Fichier Électricité déjà présent (téléchargement ignoré).")
+        print("Fichier Électricité déjà présent.")
 
     if not os.path.exists(FICHIER_METEO):
         telecharger_meteo()
     else:
-        print("Fichier Météo déjà présent (téléchargement ignoré).")
-
-    # -------------------------------------------------------------------------
-    # 2. TRAITEMENT ET ENRICHISSEMENT
-    # -------------------------------------------------------------------------
-
-    if os.path.exists(FICHIER_ECO) and os.path.exists(FICHIER_METEO):
-        df_final = preprocess()
-
-        if df_final is not None:
-            print("\nPIPELINE TERMINÉ AVEC SUCCÈS.")
-            print("   Aperçu du dataset final :")
-            print(df_final.head())
+        print("Fichier Météo déjà présent.")
 
 
-            # -----------------------------------------------------------------
-            # 4. MODÉLISATION
-            # -----------------------------------------------------------------
-            print("\nLancement de la modélisation...")
-            from src.model import run_thermosensibilite
-            resultats = run_thermosensibilite(df_final)
+# =============================================================================
+# 2. PREPROCESSING
+# =============================================================================
 
-            # -----------------------------------------------------------------
-            # 5. AUDIT ÉCONOMÉTRIQUE
-            # -----------------------------------------------------------------
-            print("\nLancement de l'audit économétrique...")
-            from audit.tests_statistiques import (
-                executer_test_stationnarite,
-                executer_test_hausman,
-                executer_test_vif,
-            )
+def traitement():
+    print("\n==> Préprocessing des données...")
 
-            df_panel = resultats["panel"]
+    df = preprocess()
+    df = df.dropna(subset=["consommation", "temperature", "HDD"])
 
-            print("\n" + "="*110)
-            print(f"{'AUDIT DE VALIDITÉ ÉCONOMÉTRIQUE DU MODÈLE':^110}")
-            print("="*110)
-            print(f"{'Indicateur':<28} | {'Objectif du Test':<30} | {'Valeur':<12} | {'Seuil':<10} | {'Verdict'}")
-            print("-" * 110)
+    print("Préprocessing terminé.")
+    return df
 
-            resultats_audit = [
-                executer_test_stationnarite(df_panel),
-                executer_test_hausman(df_panel),
-                executer_test_vif(df_panel),
-            ]
 
-            print("="*110)
-            if all(resultats_audit):
-                print(f"{'✅ MODÈLE GLOBAL ROBUSTE.':^110}")
-            else:
-                print(f"{'⚠️ ATTENTION : Des ajustements de spécification sont possibles.':^110}")
-            print("="*110 + "\n")
+# =============================================================================
+# 3. VISUALISATION EXPLORATOIRE
+# =============================================================================
 
+def visualisation_exploratoire(df):
+    print("\n==> Analyse exploratoire...")
+    plot_all_exploratory(df)
+
+
+# =============================================================================
+# 4. MODÉLISATION
+# =============================================================================
+
+def modelisation(df):
+    print("\n==> Modélisation...")
+    resultats = run_thermosensibilite(df)
+    return resultats
+
+
+# =============================================================================
+# 5. AUDIT ÉCONOMÉTRIQUE
+# =============================================================================
+
+def audit_modele(df_panel):
+    print("\n==> Audit économétrique...")
+
+    print("\n" + "=" * 100)
+    print(f"{'AUDIT DE VALIDITÉ ÉCONOMÉTRIQUE':^100}")
+    print("=" * 100)
+
+    resultats = [
+        executer_test_stationnarite(df_panel),
+        executer_test_hausman(df_panel),
+        executer_test_vif(df_panel),
+    ]
+
+    print("=" * 100)
+    if all(resultats):
+        print(f"{'✅ MODÈLE ROBUSTE':^100}")
     else:
-        print(
-            "\nErreur : Impossible de lancer la fusion, "
-            "des fichiers sont manquants."
-        )
+        print(f"{'⚠️ Ajustements possibles':^100}")
+    print("=" * 100)
+
+
+# =============================================================================
+# 6. SAUVEGARDE
+# =============================================================================
+
+def sauvegarde(resultats):
+    print("\n==> Sauvegarde des résultats...")
+
+    Path("data").mkdir(exist_ok=True)
+
+    resultats["beta_periode"].to_csv("data/beta_periode.csv", index=False)
+    resultats["beta_region"].to_csv("data/beta_region.csv", index=False)
+    resultats["beta_croise_detail"].to_csv("data/beta_croise.csv", index=False)
+    resultats["beta_croise_pivot"].to_csv("data/beta_pivot.csv")
+
+    print("Résultats sauvegardés.")
+
+
+# =============================================================================
+# 7. VISUALISATION MODÈLE
+# =============================================================================
+
+def visualisation_modelisation(df, resultats):
+    print("\n==> Visualisation des résultats...")
+
+    plot_all_modelisation(
+        df=df,
+        df_beta_periode=resultats["beta_periode"],
+        df_beta_region=resultats["beta_region"],
+        df_beta_croise_pivot=resultats["beta_croise_pivot"],
+    )
+
+
+# =============================================================================
+# MAIN PIPELINE
+# =============================================================================
+
+def main():
+    print("🚀 Démarrage du pipeline")
+
+    acquisition()
+
+    if not (os.path.exists(FICHIER_ECO) and os.path.exists(FICHIER_METEO)):
+        print("❌ Données manquantes.")
+        return
+
+    df = traitement()
+
+    visualisation_exploratoire(df)
+
+    resultats = modelisation(df)
+
+    audit_modele(resultats["panel"])
+
+    sauvegarde(resultats)
+
+    visualisation_modelisation(df, resultats)
+
+    print("\n✅ Pipeline terminé avec succès.")
+
+
+# =============================================================================
+# EXECUTION
+# =============================================================================
+
+if __name__ == "__main__":
+    main()
