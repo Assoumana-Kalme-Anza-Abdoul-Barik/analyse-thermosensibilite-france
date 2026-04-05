@@ -154,85 +154,114 @@ def plot_carte_regionale(results_df: pd.DataFrame, coords: dict = None) -> None:
     print("OK Graphique 3 sauvegarde")
 
 
-def plot_thermosensibilite_regions(regions_df: pd.DataFrame, hdd_coeff: float | None = None) -> None:
-    """Créé une carte interactive et un graphique en barre des coefficients régionaux.
-
+def generer_carte_thermosensibilite_de_model(
+    df_beta_region: pd.DataFrame,
+    output_dir: Path | None = None
+) -> pd.DataFrame:
+    """Génère la carte interactive et statique de thermosensibilité à partir de df_beta_region.
+    
+    UNIQUE FONCTION POUR LA CARTE - Utilise SEULEMENT la sortie de src.model.run_thermosensibilite()
+    
     Parameters
     ----------
-    regions_df : DataFrame
-        DataFrame contenant les colonnes 'region' et 'coefficient'.
-    hdd_coeff : float | None
-        Coefficient de base HDD utilisé pour calculer la thermosensibilité relative.
-        Si None ou égal à 0, la valeur relative sera simplement le coefficient.
+    df_beta_region : pd.DataFrame
+        DataFrame issu de run_thermosensibilite()[\"beta_region\"]
+        Colonnes attendues : 'region', 'beta_HDD'
+    output_dir : Path | None
+        Répertoire de sortie (défaut: public/figures)
+    
+    Returns
+    -------
+    pd.DataFrame
+        DataFrame enrichi avec région et beta_HDD
+    
+    Example
+    -------
+    >>> from src.model import run_thermosensibilite
+    >>> from src.visualization import generer_carte_thermosensibilite_de_model
+    >>> resultats = run_thermosensibilite(df_raw)
+    >>> generer_carte_thermosensibilite_de_model(resultats[\"beta_region\"])
     """
-
-    df = regions_df.copy()
-    if hdd_coeff is None or hdd_coeff == 0:
-        df['thermosensibilite_relative'] = df['coefficient']
-    else:
-        df['thermosensibilite_relative'] = df['coefficient'] / hdd_coeff
-
-    df = df.sort_values('thermosensibilite_relative', ascending=True).reset_index(drop=True)
-
+    
+    if output_dir is None:
+        output_dir = OUTPUT_DIR
+    
+    print("🗺️ CARTE DES THERMOSENSIBILITÉS RÉGIONALES")
+    print("=" * 50)
+    
+    # Préparer les données
+    df = df_beta_region[['region', 'beta_HDD']].dropna().copy()
+    df = df.sort_values('beta_HDD', ascending=True).reset_index(drop=True)
+    
+    # Afficher statistiques
+    if len(df) > 0:
+        print(f"\n📊 Coefficient moyen HDD: {df['beta_HDD'].mean():.2f} MW/°C")
+        print(f"🏠 Coefficients régionaux:")
+        for _, row in df.iterrows():
+            print(f"   {row['region']}: {row['beta_HDD']:+.2f} MW/°C")
+    
+    # Créer la carte interactive avec Plotly
     fig = px.bar(
         df,
-        x='thermosensibilite_relative',
+        x='beta_HDD',
         y='region',
         orientation='h',
-        color='thermosensibilite_relative',
+        color='beta_HDD',
         color_continuous_scale='RdYlBu_r',
-        title='Thermosensibilité électrique par région française',
-        labels={
-            'thermosensibilite_relative': 'Thermosensibilité relative',
-            'region': 'Région'
-        },
-        hover_data=['region', 'coefficient', 'thermosensibilite_relative']
+        title='Thermosensibilité Électrique par Région Française',
+        labels={'beta_HDD': 'β HDD (MW/°C)', 'region': 'Région'},
+        hover_data=['region', 'beta_HDD']
     )
-
+    
     fig.update_layout(
         title_x=0.5,
-        xaxis_title='Thermosensibilité relative\n(Rouge = plus thermosensible, Bleu = moins thermosensible)',
+        xaxis_title='β HDD (MW par degré perdu)',
         yaxis_title='Région',
-        coloraxis_colorbar_title='Thermosensibilité relative'
+        coloraxis_colorbar_title='β HDD',
+        height=600
     )
-
-    html_path = OUTPUT_DIR / 'thermosensibilite_regions.html'
+    
+    html_path = output_dir / 'thermosensibilite_regions.html'
     fig.write_html(html_path)
-    print(f"OK Carte interactive sauvegardée: {html_path}")
-
-    plt.figure(figsize=(14, 10))
-    bars = plt.barh(
-        df['region'],
-        df['thermosensibilite_relative'],
-        color=plt.cm.RdYlBu_r((df['thermosensibilite_relative'] - df['thermosensibilite_relative'].min()) /
-                              (df['thermosensibilite_relative'].max() - df['thermosensibilite_relative'].min() if df['thermosensibilite_relative'].max() != df['thermosensibilite_relative'].min() else 1))
-    )
-
-    plt.title('Thermosensibilité électrique par région française', fontsize=16, pad=20)
-    plt.xlabel('Thermosensibilité relative', fontsize=12)
-    plt.ylabel('Région', fontsize=12)
-    plt.grid(axis='x', alpha=0.3)
-
-    for bar, value in zip(bars, df['thermosensibilite_relative']):
-        plt.text(
-            value + (0.02 if value >= 0 else -0.02),
-            bar.get_y() + bar.get_height() / 2,
-            f'{value:.2f}',
-            ha='left' if value >= 0 else 'right',
-            va='center',
-            fontsize=10
-        )
-
-    output_png = OUTPUT_DIR / 'thermosensibilite_regions_bar.png'
-    plt.tight_layout()
-    plt.savefig(output_png, dpi=150, bbox_inches='tight')
-    plt.close()
-    print(f"OK Graphique en barres sauvegardé: {output_png}")
-
-
-def carte_thermosensibilite_interactive(regions_df: pd.DataFrame, hdd_coeff: float | None = None) -> None:
-    """Alias pour la carte interactive des thermosensibilités régionales."""
-    plot_thermosensibilite_regions(regions_df, hdd_coeff=hdd_coeff)
+    print(f"\n✅ Carte interactive sauvegardée: {html_path}")
+    
+    # Créer la visualisation statique avec matplotlib
+    if len(df) > 0:
+        plt.figure(figsize=(12, 8))
+        norm_vals = (df['beta_HDD'] - df['beta_HDD'].min()) / (df['beta_HDD'].max() - df['beta_HDD'].min())
+        colors = plt.cm.RdYlBu_r(norm_vals)
+        
+        bars = plt.barh(df['region'], df['beta_HDD'], color=colors, edgecolor='black', linewidth=0.5)
+        
+        plt.title('Thermosensibilité Électrique par Région Française', fontsize=14, pad=15)
+        plt.xlabel('β HDD (MW/°C)', fontsize=12)
+        plt.ylabel('Région', fontsize=12)
+        plt.grid(axis='x', alpha=0.3)
+        
+        # Ajouter les valeurs sur les barres
+        for bar, value in zip(bars, df['beta_HDD']):
+            plt.text(value + 2, bar.get_y() + bar.get_height() / 2, f'{value:.1f}',
+                    ha='left', va='center', fontsize=9)
+        
+        output_png = output_dir / 'thermosensibilite_regions_bar.png'
+        plt.tight_layout()
+        plt.savefig(output_png, dpi=150, bbox_inches='tight')
+        plt.close()
+        print(f"✅ Graphique en barres sauvegardé: {output_png}")
+    
+    # Résumé
+    if len(df) > 0:
+        print("\n📍 RÉGIONS LES PLUS THERMOSENSIBLES:")
+        top_regions = df.nlargest(3, 'beta_HDD')
+        for _, row in top_regions.iterrows():
+            print(f"   {row['region']}: {row['beta_HDD']:.2f} MW/°C")
+        
+        print("\n📍 RÉGIONS MOINS THERMOSENSIBLES:")
+        bottom_regions = df.nsmallest(3, 'beta_HDD')
+        for _, row in bottom_regions.iterrows():
+            print(f"   {row['region']}: {row['beta_HDD']:.2f} MW/°C")
+    
+    return df
 
 
 # =========================================================
@@ -436,6 +465,6 @@ def plot_all_modelisation(
     print("\n--- Generation des graphiques de modelisation ---")
     plot_scatter_temp_conso(df, region=region)
     plot_beta_par_periode(df_beta_periode)
-    plot_carte_regionale(df_beta_region)
+    generer_carte_thermosensibilite_de_model(df_beta_region)
     plot_heatmap_beta_croise(df_beta_croise_pivot)
     print("--- Graphiques de modelisation termines ---\n")
