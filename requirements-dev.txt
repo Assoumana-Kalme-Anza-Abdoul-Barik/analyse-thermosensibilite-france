@@ -19,3 +19,9 @@ jupyter
 # Utilitaires
 # ================================
 tqdm          # Barre de progression pour les boucles et traitements longs
+
+# ================================
+# Modelisation
+# ================================
+statsmodels
+linearmodels
