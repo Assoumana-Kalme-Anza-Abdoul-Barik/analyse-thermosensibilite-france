@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
 import numpy as np
 import seaborn as sns
+import plotly.express as px
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding='utf-8')
@@ -151,6 +152,87 @@ def plot_carte_regionale(results_df: pd.DataFrame, coords: dict = None) -> None:
     plt.savefig(OUTPUT_DIR / "carte_regionale.png", dpi=150)
     plt.close()
     print("OK Graphique 3 sauvegarde")
+
+
+def plot_thermosensibilite_regions(regions_df: pd.DataFrame, hdd_coeff: float | None = None) -> None:
+    """Créé une carte interactive et un graphique en barre des coefficients régionaux.
+
+    Parameters
+    ----------
+    regions_df : DataFrame
+        DataFrame contenant les colonnes 'region' et 'coefficient'.
+    hdd_coeff : float | None
+        Coefficient de base HDD utilisé pour calculer la thermosensibilité relative.
+        Si None ou égal à 0, la valeur relative sera simplement le coefficient.
+    """
+
+    df = regions_df.copy()
+    if hdd_coeff is None or hdd_coeff == 0:
+        df['thermosensibilite_relative'] = df['coefficient']
+    else:
+        df['thermosensibilite_relative'] = df['coefficient'] / hdd_coeff
+
+    df = df.sort_values('thermosensibilite_relative', ascending=True).reset_index(drop=True)
+
+    fig = px.bar(
+        df,
+        x='thermosensibilite_relative',
+        y='region',
+        orientation='h',
+        color='thermosensibilite_relative',
+        color_continuous_scale='RdYlBu_r',
+        title='Thermosensibilité électrique par région française',
+        labels={
+            'thermosensibilite_relative': 'Thermosensibilité relative',
+            'region': 'Région'
+        },
+        hover_data=['region', 'coefficient', 'thermosensibilite_relative']
+    )
+
+    fig.update_layout(
+        title_x=0.5,
+        xaxis_title='Thermosensibilité relative\n(Rouge = plus thermosensible, Bleu = moins thermosensible)',
+        yaxis_title='Région',
+        coloraxis_colorbar_title='Thermosensibilité relative'
+    )
+
+    html_path = OUTPUT_DIR / 'thermosensibilite_regions.html'
+    fig.write_html(html_path)
+    print(f"OK Carte interactive sauvegardée: {html_path}")
+
+    plt.figure(figsize=(14, 10))
+    bars = plt.barh(
+        df['region'],
+        df['thermosensibilite_relative'],
+        color=plt.cm.RdYlBu_r((df['thermosensibilite_relative'] - df['thermosensibilite_relative'].min()) /
+                              (df['thermosensibilite_relative'].max() - df['thermosensibilite_relative'].min() if df['thermosensibilite_relative'].max() != df['thermosensibilite_relative'].min() else 1))
+    )
+
+    plt.title('Thermosensibilité électrique par région française', fontsize=16, pad=20)
+    plt.xlabel('Thermosensibilité relative', fontsize=12)
+    plt.ylabel('Région', fontsize=12)
+    plt.grid(axis='x', alpha=0.3)
+
+    for bar, value in zip(bars, df['thermosensibilite_relative']):
+        plt.text(
+            value + (0.02 if value >= 0 else -0.02),
+            bar.get_y() + bar.get_height() / 2,
+            f'{value:.2f}',
+            ha='left' if value >= 0 else 'right',
+            va='center',
+            fontsize=10
+        )
+
+    output_png = OUTPUT_DIR / 'thermosensibilite_regions_bar.png'
+    plt.tight_layout()
+    plt.savefig(output_png, dpi=150, bbox_inches='tight')
+    plt.close()
+    print(f"OK Graphique en barres sauvegardé: {output_png}")
+
+
+def carte_thermosensibilite_interactive(regions_df: pd.DataFrame, hdd_coeff: float | None = None) -> None:
+    """Alias pour la carte interactive des thermosensibilités régionales."""
+    plot_thermosensibilite_regions(regions_df, hdd_coeff=hdd_coeff)
 
 
 # =========================================================
