@@ -9,6 +9,8 @@ Orchestre les étapes du pipeline Data Science :
 4. Modélisation
 5. Audit économétrique
 6. Sauvegarde des résultats
+7. Visualisation Modèle
+8. Carte Interactive
 
 Usage
 -----
@@ -21,6 +23,11 @@ Usage
 
 import os
 from pathlib import Path
+
+from src.Carte_Graphique import (
+    FICHIER_SORTIE,
+    construire_carte,
+    charger_donnees)
 
 from src.config import FICHIER_ECO, FICHIER_METEO
 from src.download import telecharger_eco2mix, telecharger_meteo
@@ -38,10 +45,10 @@ from audit.tests_statistiques import (
     executer_test_vif,
 )
 
-
 # =============================================================================
 # 1. ACQUISITION
 # =============================================================================
+
 
 def acquisition():
     print("\n==> Acquisition des données...")
@@ -56,10 +63,10 @@ def acquisition():
     else:
         print("Fichier Météo déjà présent.")
 
-
 # =============================================================================
 # 2. PREPROCESSING
 # =============================================================================
+
 
 def traitement():
     print("\n==> Préprocessing des données...")
@@ -70,29 +77,29 @@ def traitement():
     print("Préprocessing terminé.")
     return df
 
-
 # =============================================================================
 # 3. VISUALISATION EXPLORATOIRE
 # =============================================================================
+
 
 def visualisation_exploratoire(df):
     print("\n==> Analyse exploratoire...")
     plot_all_exploratory(df)
 
-
 # =============================================================================
 # 4. MODÉLISATION
 # =============================================================================
+
 
 def modelisation(df):
     print("\n==> Modélisation...")
     resultats = run_thermosensibilite(df)
     return resultats
 
-
 # =============================================================================
 # 5. AUDIT ÉCONOMÉTRIQUE
 # =============================================================================
+
 
 def audit_modele(df_panel):
     print("\n==> Audit économétrique...")
@@ -114,27 +121,29 @@ def audit_modele(df_panel):
         print(f"{'⚠️ Ajustements possibles':^100}")
     print("=" * 100)
 
-
 # =============================================================================
 # 6. SAUVEGARDE
 # =============================================================================
+
 
 def sauvegarde(resultats):
     print("\n==> Sauvegarde des résultats...")
 
     Path("data").mkdir(exist_ok=True)
 
-    resultats["beta_periode"].to_csv("data/beta_periode.csv", index=False)
-    resultats["beta_region"].to_csv("data/beta_region.csv", index=False)
-    resultats["beta_croise_detail"].to_csv("data/beta_croise.csv", index=False)
-    resultats["beta_croise_pivot"].to_csv("data/beta_pivot.csv")
+    resultats["beta_periode"].to_csv(
+        "data/beta_periode.csv", sep=";", index=False)
+    resultats["beta_region"].to_csv(
+        "data/beta_region.csv", sep=";", index=False)
+    resultats["beta_croise_pivot"].reset_index().to_csv(
+        "data/beta_croise.csv", sep=";", index=False)
 
     print("Résultats sauvegardés.")
-
 
 # =============================================================================
 # 7. VISUALISATION MODÈLE
 # =============================================================================
+
 
 def visualisation_modelisation(df, resultats):
     print("\n==> Visualisation des résultats...")
@@ -146,10 +155,28 @@ def visualisation_modelisation(df, resultats):
         df_beta_croise_pivot=resultats["beta_croise_pivot"],
     )
 
+# =============================================================================
+# 8. CARTE GRAPHIQUE DES RÉGIONS
+# =============================================================================
+
+
+def generation_carte():
+    print("\n==> Génération de la carte interactive...")
+    print("=" * 60)
+    print("GENERATION CARTE THERMOSENSIBILITE")
+    print("=" * 60)
+
+    df_region, df_periode, df_croise = charger_donnees()
+    carte = construire_carte(df_region, df_periode, df_croise)
+    carte.save(FICHIER_SORTIE)
+
+    print(f"\n[OK] Carte générée → {FICHIER_SORTIE}")
+    print("     Ouvrez ce fichier dans votre navigateur.")
 
 # =============================================================================
 # MAIN PIPELINE
 # =============================================================================
+
 
 def main():
     print("🚀 Démarrage du pipeline")
@@ -172,12 +199,14 @@ def main():
 
     visualisation_modelisation(df, resultats)
 
-    print("\n✅ Pipeline terminé avec succès.")
+    generation_carte()
 
+    print("\n✅ Pipeline terminé avec succès.")
 
 # =============================================================================
 # EXECUTION
 # =============================================================================
+
 
 if __name__ == "__main__":
     main()
