@@ -47,10 +47,18 @@ def telecharger_eco2mix():
 
     # Les 12 régions couvertes par Eco2Mix définitif (Corse exclue)
     regions = [
-        "Auvergne-Rhône-Alpes", "Bourgogne-Franche-Comté", "Bretagne",
-        "Centre-Val de Loire", "Grand Est", "Hauts-de-France",
-        "Île-de-France", "Normandie", "Nouvelle-Aquitaine",
-        "Occitanie", "Pays de la Loire", "Provence-Alpes-Côte d'Azur",
+        "Auvergne-Rhône-Alpes",
+        "Bourgogne-Franche-Comté",
+        "Bretagne",
+        "Centre-Val de Loire",
+        "Grand Est",
+        "Hauts-de-France",
+        "Île-de-France",
+        "Normandie",
+        "Nouvelle-Aquitaine",
+        "Occitanie",
+        "Pays de la Loire",
+        "Provence-Alpes-Côte d'Azur",
     ]
 
     toutes_donnees = []
@@ -66,19 +74,23 @@ def telecharger_eco2mix():
         )
         try:
             df = pd.read_csv(
-                url, sep=';', usecols=COLONNES_API_ECO, low_memory=False
+                url, sep=";", usecols=COLONNES_API_ECO, low_memory=False
             )
 
             # Conversion en heure locale Paris, puis suppression du fuseau
-            df['date'] = pd.to_datetime(df['date'], utc=True).dt.tz_convert(
-                'Europe/Paris').dt.tz_localize(None)
+            df["date"] = (
+                pd.to_datetime(df["date"], utc=True)
+                .dt.tz_convert("Europe/Paris")
+                .dt.tz_localize(None)
+            )
 
             # Filtrage sur la fenêtre temporelle cible
-            df = df[(df['date'] >= '2016-01-01') &
-                    (df['date'] <= '2024-12-31')]
+            df = df[
+                (df["date"] >= "2016-01-01") & (df["date"] <= "2024-12-31")
+            ]
 
             # Suppression des lignes sans consommation renseignée
-            df = df.dropna(subset=['consommation'])
+            df = df.dropna(subset=["consommation"])
 
             if not df.empty:
                 toutes_donnees.append(df)
@@ -92,10 +104,13 @@ def telecharger_eco2mix():
         df_final = pd.concat(toutes_donnees)
 
         # Agrégation journalière : une ligne par (région, date)
-        df_quotidien = df_final.groupby(['libelle_region', 'date']).mean(
-            numeric_only=True).reset_index()
+        df_quotidien = (
+            df_final.groupby(["libelle_region", "date"])
+            .mean(numeric_only=True)
+            .reset_index()
+        )
 
-        df_quotidien.to_csv(FICHIER_ECO, index=False, sep=';')
+        df_quotidien.to_csv(FICHIER_ECO, index=False, sep=";")
         return df_quotidien
 
     return None
@@ -129,17 +144,17 @@ def telecharger_meteo():
         # Fichier unique : la barre de progression tqdm n'est pas applicable ;
         # un message console suffit pour indiquer l'état du téléchargement.
         print("   Téléchargement en cours...", end=" ", flush=True)
-        df = pd.read_csv(url_meteo, sep=';')
+        df = pd.read_csv(url_meteo, sep=";")
         print("OK")
 
         # Conversion en datetime et filtrage temporel
-        df['date'] = pd.to_datetime(df['date'])
-        df = df[(df['date'] >= '2016-01-01') & (df['date'] <= '2024-12-31')]
+        df["date"] = pd.to_datetime(df["date"])
+        df = df[(df["date"] >= "2016-01-01") & (df["date"] <= "2024-12-31")]
 
         # Conservation des seules colonnes utiles pour la modélisation
-        df = df[['date', 'region', 'tmoy']]
+        df = df[["date", "region", "tmoy"]]
 
-        df.to_csv(FICHIER_METEO, index=False, sep=';')
+        df.to_csv(FICHIER_METEO, index=False, sep=";")
         return df
 
     except Exception as e:

@@ -27,7 +27,8 @@ from pathlib import Path
 from src.Carte_Graphique import (
     FICHIER_SORTIE,
     construire_carte,
-    charger_donnees)
+    charger_donnees,
+)
 
 from src.config import FICHIER_ECO, FICHIER_METEO
 from src.download import telecharger_eco2mix, telecharger_meteo
@@ -63,6 +64,7 @@ def acquisition():
     else:
         print("Fichier Météo déjà présent.")
 
+
 # =============================================================================
 # 2. PREPROCESSING
 # =============================================================================
@@ -77,6 +79,7 @@ def traitement():
     print("Préprocessing terminé.")
     return df
 
+
 # =============================================================================
 # 3. VISUALISATION EXPLORATOIRE
 # =============================================================================
@@ -85,6 +88,7 @@ def traitement():
 def visualisation_exploratoire(df):
     print("\n==> Analyse exploratoire...")
     plot_all_exploratory(df)
+
 
 # =============================================================================
 # 4. MODÉLISATION
@@ -95,6 +99,7 @@ def modelisation(df):
     print("\n==> Modélisation...")
     resultats = run_thermosensibilite(df)
     return resultats
+
 
 # =============================================================================
 # 5. AUDIT ÉCONOMÉTRIQUE
@@ -121,6 +126,7 @@ def audit_modele(df_panel):
         print(f"{'⚠️ Ajustements possibles':^100}")
     print("=" * 100)
 
+
 # =============================================================================
 # 6. SAUVEGARDE
 # =============================================================================
@@ -132,13 +138,17 @@ def sauvegarde(resultats):
     Path("data").mkdir(exist_ok=True)
 
     resultats["beta_periode"].to_csv(
-        "data/beta_periode.csv", sep=";", index=False)
+        "data/beta_periode.csv", sep=";", index=False
+    )
     resultats["beta_region"].to_csv(
-        "data/beta_region.csv", sep=";", index=False)
+        "data/beta_region.csv", sep=";", index=False
+    )
     resultats["beta_croise_pivot"].reset_index().to_csv(
-        "data/beta_croise.csv", sep=";", index=False)
+        "data/beta_croise.csv", sep=";", index=False
+    )
 
     print("Résultats sauvegardés.")
+
 
 # =============================================================================
 # 7. VISUALISATION MODÈLE
@@ -154,6 +164,7 @@ def visualisation_modelisation(df, resultats):
         df_beta_region=resultats["beta_region"],
         df_beta_croise_pivot=resultats["beta_croise_pivot"],
     )
+
 
 # =============================================================================
 # 8. CARTE GRAPHIQUE DES RÉGIONS
@@ -172,6 +183,7 @@ def generation_carte():
 
     print(f"\n[OK] Carte générée → {FICHIER_SORTIE}")
     print("     Ouvrez ce fichier dans votre navigateur.")
+
 
 # =============================================================================
 # MAIN PIPELINE
@@ -202,6 +214,7 @@ def main():
     generation_carte()
 
     print("\n✅ Pipeline terminé avec succès.")
+
 
 # =============================================================================
 # EXECUTION

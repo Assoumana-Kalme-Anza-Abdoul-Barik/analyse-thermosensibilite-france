@@ -19,9 +19,7 @@ DATA_DIR = os.path.join(ROOT_DIR, "data")
 
 # Fichiers produits à chaque étape du pipeline
 FICHIER_ECO = os.path.join(DATA_DIR, "eco2mix_2016_2024.csv")
-FICHIER_METEO = os.path.join(
-    DATA_DIR, "temperature-quotidienne-regionale.csv"
-)
+FICHIER_METEO = os.path.join(DATA_DIR, "temperature-quotidienne-regionale.csv")
 FICHIER_FINAL = os.path.join(DATA_DIR, "dataset_final_thermosensibilite.csv")
 
 # Création du répertoire data/ s'il n'existe pas encore
@@ -33,12 +31,12 @@ os.makedirs(DATA_DIR, exist_ok=True)
 
 # Colonnes à extraire lors du téléchargement de l'export CSV Eco2Mix
 COLONNES_API_ECO = [
-    'libelle_region',
-    'date',
-    'consommation',
-    'nucleaire',
-    'eolien',
-    'solaire',
+    "libelle_region",
+    "date",
+    "consommation",
+    "nucleaire",
+    "eolien",
+    "solaire",
 ]
 
 # ---------------------------------------------------------------------------
@@ -50,15 +48,14 @@ COLONNES_API_ECO = [
 # Convention : toutes les valeurs cibles sont en minuscules sans accents
 # afin de garantir des noms de colonnes homogènes dans le dataset final.
 MAPPING_GLOBAL = {
-    'libelle_region': 'region',
-    'date': 'date',
-    'consommation': 'consommation',
-    'nucleaire': 'nucleaire',
-    'eolien': 'eolien',
-    'solaire': 'solaire',
-
+    "libelle_region": "region",
+    "date": "date",
+    "consommation": "consommation",
+    "nucleaire": "nucleaire",
+    "eolien": "eolien",
+    "solaire": "solaire",
     # Champ température : plusieurs variantes possibles selon la source
-    'tmoy': 'temperature',
-    'temperature': 'temperature',
-    'température': 'temperature',
+    "tmoy": "temperature",
+    "temperature": "temperature",
+    "température": "temperature",
 }

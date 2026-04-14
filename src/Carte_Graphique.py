@@ -137,11 +137,7 @@ def charger_donnees() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     ------
     FileNotFoundError : Si l'un des fichiers CSV est introuvable.
     """
-    fichiers = (
-        CHEMIN_BETA_REGION,
-        CHEMIN_BETA_PERIODE,
-        CHEMIN_BETA_CROISE
-    )
+    fichiers = (CHEMIN_BETA_REGION, CHEMIN_BETA_PERIODE, CHEMIN_BETA_CROISE)
     for chemin in fichiers:
         if not Path(chemin).exists():
             raise FileNotFoundError(f"Fichier introuvable : {chemin}")
@@ -184,11 +180,9 @@ def construire_carte(
     vmax = df_region["beta_HDD"].max()
 
     df_region = df_region.copy()
-    df_region["radius"] = (
-        RADIUS_MIN
-        + (df_region["beta_HDD"] - vmin) / (vmax - vmin + 1e-9)
-        * (RADIUS_MAX - RADIUS_MIN)
-    )
+    df_region["radius"] = RADIUS_MIN + (df_region["beta_HDD"] - vmin) / (
+        vmax - vmin + 1e-9
+    ) * (RADIUS_MAX - RADIUS_MIN)
     df_region["color"] = df_region["beta_HDD"].apply(
         lambda b: beta_to_color(b, vmin, vmax)
     )
@@ -228,14 +222,16 @@ def construire_carte(
 
     data_periode: list[dict] = []
     for _, row in df_periode.iterrows():
-        data_periode.append({
-            "periode": str(row["periode"]),
-            "beta": round(float(row["beta_HDD"]), 2),
-            "se": round(float(row.get("beta_se", 0)), 2),
-            "ci_low": round(float(row.get("ci_low", 0)), 2),
-            "ci_high": round(float(row.get("ci_high", 0)), 2),
-            "p_value": round(float(row.get("p_value", 0)), 4),
-        })
+        data_periode.append(
+            {
+                "periode": str(row["periode"]),
+                "beta": round(float(row["beta_HDD"]), 2),
+                "se": round(float(row.get("beta_se", 0)), 2),
+                "ci_low": round(float(row.get("ci_low", 0)), 2),
+                "ci_high": round(float(row.get("ci_high", 0)), 2),
+                "p_value": round(float(row.get("p_value", 0)), 4),
+            }
+        )
 
     # ── Initialisation de la carte ──────────────────────────────────────────
 
@@ -825,9 +821,9 @@ def construire_carte(
 
         # Construction du popup
         popup_html = (
-            f'<div onclick="window.showRegion(\'{region}\')" '
+            f"<div onclick=\"window.showRegion('{region}')\" "
             f'style="cursor:pointer; padding:7px 12px; background:#1e3a5f; '
-            f'color:#93c5fd; font-family:monospace; font-size:11px; '
+            f"color:#93c5fd; font-family:monospace; font-size:11px; "
             f'border-radius:6px; white-space:nowrap; font-weight:600;">'
             f'Voir {d["nom"]}</div>'
         )
@@ -846,16 +842,14 @@ def construire_carte(
 
         folium.map.Marker(
             [d["lat"] + 0.22, d["lon"]],
-            icon=folium.DivIcon(
-                html=f"""<div style="
+            icon=folium.DivIcon(html=f"""<div style="
                     font-family:'IBM Plex Mono',monospace;
                     font-size:15px; font-weight:600;
                     color:#1e293b; text-align:center;
                     white-space:nowrap;
                     text-shadow: 0 0 4px #fff, 0 1px 3px #fff, 0 -1px 3px #fff;
                     pointer-events:none;
-                ">{d['nom']}</div>"""
-            ),
+                ">{d['nom']}</div>"""),
         ).add_to(carte)
 
     return carte

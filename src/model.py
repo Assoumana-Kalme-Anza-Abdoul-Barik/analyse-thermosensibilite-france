@@ -78,6 +78,7 @@ def charger_donnees(path: str | Path = FICHIER_FINAL) -> pd.DataFrame:
     print(f"[data] {len(df):,} lignes | {df['region'].nunique()} régions")
     return df
 
+
 # =========================================================================================
 # 1. PRÉPARATION DU PANEL
 # =========================================================================================
@@ -124,19 +125,22 @@ def get_colonnes_saison(df_panel: pd.DataFrame) -> List[str]:
     return ["is_hiver"] if "is_hiver" in df_panel.columns else []
 
 
-def filtrer_periode(df_panel: pd.DataFrame, start: str,
-                    end: str) -> pd.DataFrame:
+def filtrer_periode(
+    df_panel: pd.DataFrame, start: str, end: str
+) -> pd.DataFrame:
     """Filtre le panel sur un intervalle de dates [start, end]."""
     dates = df_panel.index.get_level_values("date")
     return df_panel[(dates >= start) & (dates <= end)]
+
 
 # =========================================================================================
 # 2. MODÈLE GLOBAL — PanelOLS effets fixes région
 # =========================================================================================
 
 
-def estimer_modele_global(df_panel: pd.DataFrame,
-                          saison_cols: List[str]) -> None:
+def estimer_modele_global(
+    df_panel: pd.DataFrame, saison_cols: List[str]
+) -> None:
     """
     Estime le modèle PanelOLS global sur l'ensemble du panel.
     """
@@ -144,9 +148,9 @@ def estimer_modele_global(df_panel: pd.DataFrame,
     y = df_panel["consommation"]
     X = df_panel[colonnes_X]
 
-    resultats = PanelOLS(
-        y, X, entity_effects=True, time_effects=False
-    ).fit(cov_type="clustered", cluster_entity=True)
+    resultats = PanelOLS(y, X, entity_effects=True, time_effects=False).fit(
+        cov_type="clustered", cluster_entity=True
+    )
 
     print(resultats.summary)
 
@@ -157,13 +161,15 @@ def estimer_modele_global(df_panel: pd.DataFrame,
     print(f"→ Écart-type : {se:.2f}")
     print(f"→ IC 95%     : [{ci.iloc[0]:.2f}, {ci.iloc[1]:.2f}]")
 
+
 # =========================================================================================
 # 3. β PAR PÉRIODE — PanelOLS sur sous-périodes
 # =========================================================================================
 
 
-def _fit_panel_ols(sub: pd.DataFrame,
-                   saison_cols: List[str], label: str) -> dict:
+def _fit_panel_ols(
+    sub: pd.DataFrame, saison_cols: List[str], label: str
+) -> dict:
     """Ajuste un PanelOLS sur un sous-panel."""
     y = sub["consommation"]
     X = sub[["HDD"] + saison_cols]
@@ -198,13 +204,15 @@ def estimer_beta_par_periode(
             rows.append({"periode": label, "erreur": str(e)})
     return pd.DataFrame(rows)
 
+
 # =========================================================================================
 # 4. β PAR RÉGION — OLS simple par entité
 # =========================================================================================
 
 
 def _fit_ols_region(
-        g: pd.DataFrame, saison_cols: List[str], region: str) -> dict:
+    g: pd.DataFrame, saison_cols: List[str], region: str
+) -> dict:
     """Ajuste un OLS simple sur les données d'une région."""
     y = g["consommation"]
     X = sm.add_constant(g[["HDD"] + saison_cols])
@@ -232,7 +240,8 @@ def estimer_beta_par_region(
         g = g.dropna(subset=["consommation", "HDD"] + saison_cols)
         if len(g) < MIN_OBS:
             rows.append(
-                {"region": region, "warning": f"n={len(g)} < {MIN_OBS}"})
+                {"region": region, "warning": f"n={len(g)} < {MIN_OBS}"}
+            )
             continue
         try:
             rows.append(_fit_ols_region(g, saison_cols, region))
@@ -243,6 +252,7 @@ def estimer_beta_par_region(
         .sort_values("beta_HDD", ascending=False)
         .reset_index(drop=True)
     )
+
 
 # =========================================================================================
 # 5. β CROISÉ — région × période + matrice pivot
@@ -268,27 +278,27 @@ def estimer_beta_croise(
                 rows.append(row)
             except Exception as e:
                 rows.append(
-                    {"periode": label, "region": region, "warning": str(e)})
+                    {"periode": label, "region": region, "warning": str(e)}
+                )
 
     df_detail = pd.DataFrame(rows)
     labels = list(periodes.keys())
 
-    df_pivot = (
-        df_detail
-        .pivot(index="region", columns="periode", values="beta_HDD")
-        .reindex(columns=labels)
-    )
+    df_pivot = df_detail.pivot(
+        index="region", columns="periode", values="beta_HDD"
+    ).reindex(columns=labels)
     df_pivot["Δ% 2016→2024"] = (
-        (df_pivot[labels[-1]] - df_pivot[labels[0]]) /
-        df_pivot[labels[0]] * 100
+        (df_pivot[labels[-1]] - df_pivot[labels[0]])
+        / df_pivot[labels[0]]
+        * 100
     ).round(1)
     df_pivot = (
-        df_pivot
-        .assign(_mean=df_pivot[labels].mean(axis=1))
+        df_pivot.assign(_mean=df_pivot[labels].mean(axis=1))
         .sort_values("_mean", ascending=False)
         .drop(columns="_mean")
     )
     return df_detail, df_pivot
+
 
 # =========================================================================================
 # PIPELINE PRINCIPAL
@@ -340,6 +350,7 @@ def run_thermosensibilite(df_raw: pd.DataFrame) -> Dict[str, pd.DataFrame]:
         "beta_croise_pivot": df_pivot,
     }
 
+
 # =========================================================================================
 # POINT D'ENTRÉE
 # =========================================================================================
@@ -362,4 +373,5 @@ if __name__ == "__main__":
     df_beta_region.to_csv("data/beta_region.csv", sep=";", index=False)
     df_beta_periode.to_csv("data/beta_periode.csv", sep=";", index=False)
     df_beta_croise_pivot.reset_index().to_csv(
-        "data/beta_croise.csv", sep=";", index=False)
+        "data/beta_croise.csv", sep=";", index=False
+    )

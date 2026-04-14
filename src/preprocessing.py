@@ -52,8 +52,11 @@ def normaliser_texte(text):
         return str(text)
 
     # Décomposition NFD : sépare les caractères de base de leurs diacritiques
-    text = unicodedata.normalize('NFD', text).encode(
-        'ascii', 'ignore').decode("utf-8")
+    text = (
+        unicodedata.normalize("NFD", text)
+        .encode("ascii", "ignore")
+        .decode("utf-8")
+    )
 
     return text.upper().strip()
 
@@ -91,8 +94,8 @@ def load_data():
         return None
 
     # Lecture des données brutes
-    df_eco = pd.read_csv(FICHIER_ECO, sep=';')
-    df_meteo = pd.read_csv(FICHIER_METEO, sep=';')
+    df_eco = pd.read_csv(FICHIER_ECO, sep=";")
+    df_meteo = pd.read_csv(FICHIER_METEO, sep=";")
 
     # Uniformisation des noms de colonnes en minuscules
     df_eco.columns = [c.lower() for c in df_eco.columns]
@@ -105,32 +108,37 @@ def load_data():
 
     # Contrôle d'intégrité : colonnes clés obligatoires dans chaque source
     for name, df in [("Electricité", df_eco), ("Météo", df_meteo)]:
-        if 'region' not in df.columns or 'date' not in df.columns:
-            print(
-                f"Erreur : Cols 'region' ou 'date' introuvables dans {name}")
+        if "region" not in df.columns or "date" not in df.columns:
+            print(f"Erreur : Cols 'region' ou 'date' introuvables dans {name}")
             print(f"   Colonnes actuelles : {list(df.columns)}")
             return None
 
     # Conversion des dates source par source
-    df_eco['date'] = pd.to_datetime(df_eco['date'], utc=True).dt.tz_convert(
-        'Europe/Paris').dt.tz_localize(None).dt.normalize()
-    df_meteo['date'] = pd.to_datetime(df_meteo['date']).dt.normalize()
+    df_eco["date"] = (
+        pd.to_datetime(df_eco["date"], utc=True)
+        .dt.tz_convert("Europe/Paris")
+        .dt.tz_localize(None)
+        .dt.normalize()
+    )
+    df_meteo["date"] = pd.to_datetime(df_meteo["date"]).dt.normalize()
 
     # Normalisation des noms de regions
-    df_eco['region'] = df_eco['region'].apply(normaliser_texte)
-    df_meteo['region'] = df_meteo['region'].apply(normaliser_texte)
+    df_eco["region"] = df_eco["region"].apply(normaliser_texte)
+    df_meteo["region"] = df_meteo["region"].apply(normaliser_texte)
 
     # Agrégation journalière : moyenne de toutes les colonnes numériques
-    df_eco = df_eco.groupby(
-        ['region', 'date'], as_index=False).mean(numeric_only=True)
+    df_eco = df_eco.groupby(["region", "date"], as_index=False).mean(
+        numeric_only=True
+    )
 
     # Pour la météo, on n'agrège que la colonne temperature
-    df_meteo = df_meteo.groupby(['region', 'date'], as_index=False)[
-        'temperature'].mean()
+    df_meteo = df_meteo.groupby(["region", "date"], as_index=False)[
+        "temperature"
+    ].mean()
 
     # Jointure interne : seules les paires (region, date) présentes
     # dans les deux sources sont conservées
-    df_final = pd.merge(df_meteo, df_eco, on=['region', 'date'], how='inner')
+    df_final = pd.merge(df_meteo, df_eco, on=["region", "date"], how="inner")
 
     if df_final.empty:
         print("ALERTE : La fusion a donné 0 ligne.")
@@ -150,24 +158,34 @@ def enrich(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
 
     # Nettoyage minimal avant enrichissement
-    df = df.dropna(subset=['temperature', 'consommation'])
+    df = df.dropna(subset=["temperature", "consommation"])
 
     # Indicateur de besoin de chauffage
-    df['HDD'] = compute_hdd(df['temperature'])
+    df["HDD"] = compute_hdd(df["temperature"])
 
     # Variables calendaires
-    df['annee'] = df['date'].dt.year
-    df['mois'] = df['date'].dt.month
-    df['jour_semaine'] = df['date'].dt.dayofweek
-    df['is_weekend'] = df['jour_semaine'] >= 5
+    df["annee"] = df["date"].dt.year
+    df["mois"] = df["date"].dt.month
+    df["jour_semaine"] = df["date"].dt.dayofweek
+    df["is_weekend"] = df["jour_semaine"] >= 5
 
     # Saison météorologique
-    df['saison'] = df['mois'].map({
-        12: 'Hiver', 1: 'Hiver', 2: 'Hiver',
-        3: 'Printemps', 4: 'Printemps', 5: 'Printemps',
-        6: 'Été', 7: 'Été', 8: 'Été',
-        9: 'Automne', 10: 'Automne', 11: 'Automne',
-    })
+    df["saison"] = df["mois"].map(
+        {
+            12: "Hiver",
+            1: "Hiver",
+            2: "Hiver",
+            3: "Printemps",
+            4: "Printemps",
+            5: "Printemps",
+            6: "Été",
+            7: "Été",
+            8: "Été",
+            9: "Automne",
+            10: "Automne",
+            11: "Automne",
+        }
+    )
 
     return df
 
@@ -182,19 +200,22 @@ def detect_vagues_froid(
         return None
 
     df = df.copy()
-    df['vague_froid'] = False
+    df["vague_froid"] = False
 
-    for region in df['region'].dropna().unique():
-        mask = df['region'] == region
-        sub = df.loc[mask].sort_values('date').copy()
-        cold = sub['temperature'] < seuil
+    for region in df["region"].dropna().unique():
+        mask = df["region"] == region
+        sub = df.loc[mask].sort_values("date").copy()
+        cold = sub["temperature"] < seuil
 
         # Identifie les séquences consécutives de jours froids
         grp = (cold != cold.shift()).cumsum()
 
         for _, group in sub.groupby(grp):
-            if group['temperature'].iloc[0] < seuil and len(group) >= duree_min:
-                df.loc[group.index, 'vague_froid'] = True
+            if (
+                group["temperature"].iloc[0] < seuil
+                and len(group) >= duree_min
+            ):
+                df.loc[group.index, "vague_froid"] = True
 
     return df
 
@@ -206,7 +227,7 @@ def traiter_et_fusionner():
     if df_final is None:
         return None
 
-    df_final.to_csv(FICHIER_FINAL, index=False, sep=';')
+    df_final.to_csv(FICHIER_FINAL, index=False, sep=";")
     print(f"   Dataset fusionné sauvegardé dans {FICHIER_FINAL}")
 
     return df_final
@@ -221,7 +242,7 @@ def preprocess():
     if df is None:
         return None
 
-    df.to_csv(FICHIER_FINAL, index=False, sep=';')
+    df.to_csv(FICHIER_FINAL, index=False, sep=";")
     print(f"Dataset enrichi prêt : {FICHIER_FINAL}")
 
     return df

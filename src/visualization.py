@@ -56,17 +56,19 @@ if hasattr(sys.stdout, "reconfigure"):
 OUTPUT_DIR = Path("public/figures")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-plt.rcParams.update({
-    "font.family": "sans-serif",
-    "font.size": 11,
-    "axes.spines.top": False,
-    "axes.spines.right": False,
-    "figure.facecolor": "white",
-    "axes.facecolor": "white",
-    "axes.grid": True,
-    "grid.alpha": 0.35,
-    "grid.linestyle": "--",
-})
+plt.rcParams.update(
+    {
+        "font.family": "sans-serif",
+        "font.size": 11,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "figure.facecolor": "white",
+        "axes.facecolor": "white",
+        "axes.grid": True,
+        "grid.alpha": 0.35,
+        "grid.linestyle": "--",
+    }
+)
 
 # Palettes
 COLORS_PERIODES: list[str] = ["#1a3d6b", "#3266ad", "#aac8ef"]
@@ -78,8 +80,18 @@ TEMP_COLOR: str = "#C0392B"
 HDD_COLOR: str = "#E67E22"
 
 MOIS_LABELS: list[str] = [
-    "Jan", "Fév", "Mar", "Avr", "Mai", "Jun",
-    "Jul", "Aoû", "Sep", "Oct", "Nov", "Déc",
+    "Jan",
+    "Fév",
+    "Mar",
+    "Avr",
+    "Mai",
+    "Jun",
+    "Jul",
+    "Aoû",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Déc",
 ]
 
 # Correspondance noms RTE (majuscules) → noms GeoJSON (accentués)
@@ -161,16 +173,26 @@ def plot_histogrammes(df: pd.DataFrame) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(13, 5))
     fig.suptitle(
         "Distributions des variables thermiques",
-        fontsize=14, fontweight="bold", y=1.02,
+        fontsize=14,
+        fontweight="bold",
+        y=1.02,
     )
 
     # — Température
     sns.histplot(
-        df["temperature"], bins=35, kde=True,
-        color="#5a8fd4", edgecolor="white", alpha=0.85, ax=axes[0],
+        df["temperature"],
+        bins=35,
+        kde=True,
+        color="#5a8fd4",
+        edgecolor="white",
+        alpha=0.85,
+        ax=axes[0],
     )
     axes[0].axvline(
-        15, color=HDD_COLOR, linewidth=1.8, linestyle="--",
+        15,
+        color=HDD_COLOR,
+        linewidth=1.8,
+        linestyle="--",
         label="Seuil HDD = 15 °C",
     )
     axes[0].set_title("Distribution des températures journalières")
@@ -180,8 +202,13 @@ def plot_histogrammes(df: pd.DataFrame) -> None:
 
     # — HDD
     sns.histplot(
-        df["HDD"], bins=35, kde=True,
-        color="#e07b6a", edgecolor="white", alpha=0.85, ax=axes[1],
+        df["HDD"],
+        bins=35,
+        kde=True,
+        color="#e07b6a",
+        edgecolor="white",
+        alpha=0.85,
+        ax=axes[1],
     )
     axes[1].set_title("Distribution des Heating Degree Days (HDD)")
     axes[1].set_xlabel("HDD (°C·jour)")
@@ -194,7 +221,8 @@ def plot_histogrammes(df: pd.DataFrame) -> None:
         xy=(0, ymax * 0.90),
         xytext=(4, ymax * 0.72),
         arrowprops=dict(arrowstyle="->", color="#333", lw=1.2),
-        fontsize=9.5, color="#333",
+        fontsize=9.5,
+        color="#333",
         bbox=dict(boxstyle="round,pad=0.3", facecolor="#fff3e0", alpha=0.9),
     )
 
@@ -215,26 +243,38 @@ def plot_saisonnalite(df: pd.DataFrame) -> None:
     directement la co-évolution entre besoin de chauffage et consommation
     électrique mois par mois, justifiant l'usage du HDD comme régresseur.
     """
-    agg = df.groupby("mois").agg(
-        consommation=("consommation", "mean"),
-        hdd_moyen=("HDD", "mean"),
-    ).reset_index()
+    agg = (
+        df.groupby("mois")
+        .agg(
+            consommation=("consommation", "mean"),
+            hdd_moyen=("HDD", "mean"),
+        )
+        .reset_index()
+    )
 
     fig, ax1 = plt.subplots(figsize=(11, 5))
     ax2 = ax1.twinx()
 
     ax1.bar(
-        agg["mois"], agg["consommation"],
-        color=CONSO_COLOR, alpha=0.75, width=0.6,
+        agg["mois"],
+        agg["consommation"],
+        color=CONSO_COLOR,
+        alpha=0.75,
+        width=0.6,
         label="Consommation moyenne (MW)",
     )
     ax2.plot(
-        agg["mois"], agg["hdd_moyen"],
-        color=HDD_COLOR, linewidth=2.2, marker="o", markersize=6,
+        agg["mois"],
+        agg["hdd_moyen"],
+        color=HDD_COLOR,
+        linewidth=2.2,
+        marker="o",
+        markersize=6,
         label="HDD moyen (°C·jour)",
     )
-    ax2.fill_between(agg["mois"], agg["hdd_moyen"],
-                     alpha=0.12, color=HDD_COLOR)
+    ax2.fill_between(
+        agg["mois"], agg["hdd_moyen"], alpha=0.12, color=HDD_COLOR
+    )
 
     ax1.set_xticks(range(1, 13))
     ax1.set_xticklabels(MOIS_LABELS)
@@ -247,14 +287,25 @@ def plot_saisonnalite(df: pd.DataFrame) -> None:
     ax2.spines["top"].set_visible(False)
     ax1.set_title(
         "Saisonnalité de la consommation électrique et des HDD",
-        fontsize=13, fontweight="bold",
+        fontsize=13,
+        fontweight="bold",
     )
 
     handles = [
-        Patch(facecolor=CONSO_COLOR, alpha=0.75,
-              label="Consommation moyenne (MW)"),
-        Line2D([0], [0], color=HDD_COLOR, linewidth=2.2,
-               marker="o", markersize=6, label="HDD moyen (°C·jour)"),
+        Patch(
+            facecolor=CONSO_COLOR,
+            alpha=0.75,
+            label="Consommation moyenne (MW)",
+        ),
+        Line2D(
+            [0],
+            [0],
+            color=HDD_COLOR,
+            linewidth=2.2,
+            marker="o",
+            markersize=6,
+            label="HDD moyen (°C·jour)",
+        ),
     ]
     ax1.legend(handles=handles, loc="upper right", frameon=False)
     plt.tight_layout()
@@ -277,8 +328,7 @@ def plot_conso_temp_nationale(df: pd.DataFrame) -> None:
     df_plot["Date_dt"] = pd.to_datetime(df_plot[col_date])
 
     df_nat = (
-        df_plot
-        .groupby(pd.Grouper(key="Date_dt", freq="ME"))
+        df_plot.groupby(pd.Grouper(key="Date_dt", freq="ME"))
         .agg(
             consommation=("consommation", "sum"),
             temperature=("temperature", "mean"),
@@ -289,19 +339,35 @@ def plot_conso_temp_nationale(df: pd.DataFrame) -> None:
     fig, ax1 = plt.subplots(figsize=(14, 6))
     ax2 = ax1.twinx()
 
-    ax1.fill_between(df_nat["Date_dt"], df_nat["consommation"],
-                     alpha=0.15, color=CONSO_COLOR)
-    ax1.plot(df_nat["Date_dt"], df_nat["consommation"],
-             color=CONSO_COLOR, linewidth=2)
-    ax2.fill_between(df_nat["Date_dt"], df_nat["temperature"],
-                     alpha=0.10, color=TEMP_COLOR)
-    ax2.plot(df_nat["Date_dt"], df_nat["temperature"],
-             color=TEMP_COLOR, linewidth=2, linestyle="--")
+    ax1.fill_between(
+        df_nat["Date_dt"],
+        df_nat["consommation"],
+        alpha=0.15,
+        color=CONSO_COLOR,
+    )
+    ax1.plot(
+        df_nat["Date_dt"],
+        df_nat["consommation"],
+        color=CONSO_COLOR,
+        linewidth=2,
+    )
+    ax2.fill_between(
+        df_nat["Date_dt"], df_nat["temperature"], alpha=0.10, color=TEMP_COLOR
+    )
+    ax2.plot(
+        df_nat["Date_dt"],
+        df_nat["temperature"],
+        color=TEMP_COLOR,
+        linewidth=2,
+        linestyle="--",
+    )
     ax2.axhline(0, color=TEMP_COLOR, linewidth=0.8, linestyle=":", alpha=0.5)
 
     ax1.set_title(
         "Consommation totale & température moyenne nationale (2016–2024)",
-        fontsize=14, fontweight="bold", pad=15,
+        fontsize=14,
+        fontweight="bold",
+        pad=15,
     )
     ax1.set_ylabel("Consommation totale (MW)", color=CONSO_COLOR)
     ax2.set_ylabel("Température moyenne (°C)", color=TEMP_COLOR)
@@ -312,13 +378,29 @@ def plot_conso_temp_nationale(df: pd.DataFrame) -> None:
     ax2.grid(False)
 
     handles = [
-        Line2D([0], [0], color=CONSO_COLOR, linewidth=2,
-               label="Consommation totale (MW)"),
-        Line2D([0], [0], color=TEMP_COLOR, linewidth=2, linestyle="--",
-               label="Température moyenne (°C)"),
+        Line2D(
+            [0],
+            [0],
+            color=CONSO_COLOR,
+            linewidth=2,
+            label="Consommation totale (MW)",
+        ),
+        Line2D(
+            [0],
+            [0],
+            color=TEMP_COLOR,
+            linewidth=2,
+            linestyle="--",
+            label="Température moyenne (°C)",
+        ),
     ]
-    fig.legend(handles=handles, loc="lower center", ncol=2,
-               frameon=False, bbox_to_anchor=(0.5, -0.05))
+    fig.legend(
+        handles=handles,
+        loc="lower center",
+        ncol=2,
+        frameon=False,
+        bbox_to_anchor=(0.5, -0.05),
+    )
     plt.tight_layout()
     _save("conso_temp_nationale.png")
 
@@ -362,8 +444,14 @@ def plot_scatter_3annees(df: pd.DataFrame, region: str | None = None) -> None:
             )
             continue
 
-        ax.scatter(data["temperature"], data["consommation"],
-                   color=color, alpha=0.25, s=14, zorder=2)
+        ax.scatter(
+            data["temperature"],
+            data["consommation"],
+            color=color,
+            alpha=0.25,
+            s=14,
+            zorder=2,
+        )
 
         slope, intercept, r_value, *_ = stats.linregress(
             data["temperature"], data["consommation"]
@@ -372,19 +460,28 @@ def plot_scatter_3annees(df: pd.DataFrame, region: str | None = None) -> None:
             data["temperature"].min(), data["temperature"].max(), 200
         )
         ax.plot(
-            x_line, intercept + slope * x_line,
-            color=color, linewidth=2.2, zorder=3,
+            x_line,
+            intercept + slope * x_line,
+            color=color,
+            linewidth=2.2,
+            zorder=3,
             label=f"{annee}  —  {slope:.0f} MW/°C  (R²={r_value**2:.2f})",
         )
 
-    ax.axvline(15, color="grey", linewidth=1.2, linestyle=":",
-               alpha=0.7, label="Seuil chauffage (15 °C)")
+    ax.axvline(
+        15,
+        color="grey",
+        linewidth=1.2,
+        linestyle=":",
+        alpha=0.7,
+        label="Seuil chauffage (15 °C)",
+    )
 
     titre = (
         f"Relation température–consommation : 2016/2020/2024 — {region}"
-        if region else
-        "Relation température–consommation : évolution 2016 / 2020 / 2024\n"
-        "(jours froids uniquement, T < 15 °C)"
+        if region
+        else "Relation température–consommation : évolution 2016 /"
+        " 2020 / 2024\n (jours froids uniquement, T < 15 °C)"
     )
     ax.set_title(titre, fontsize=13, fontweight="bold")
     ax.set_xlabel("Température moyenne journalière (°C)")
@@ -423,21 +520,33 @@ def plot_beta_par_periode(results_df: pd.DataFrame) -> None:
 
     fig, ax = plt.subplots(figsize=(8, 5))
     ax.bar(
-        agg["periode"], agg["beta_HDD"],
+        agg["periode"],
+        agg["beta_HDD"],
         color=COLORS_PERIODES[: len(agg)],
-        width=0.45, edgecolor="white", zorder=3,
+        width=0.45,
+        edgecolor="white",
+        zorder=3,
     )
     ax.errorbar(
-        agg["periode"], agg["beta_HDD"],
+        agg["periode"],
+        agg["beta_HDD"],
         yerr=[yerr_low, yerr_high],
-        fmt="none", color="#333", capsize=6, linewidth=1.5, zorder=4,
+        fmt="none",
+        color="#333",
+        capsize=6,
+        linewidth=1.5,
+        zorder=4,
     )
 
     for i, row in agg.iterrows():
         ax.text(
-            i, row["beta_HDD"] + yerr_high.iloc[i] + 1.5,
+            i,
+            row["beta_HDD"] + yerr_high.iloc[i] + 1.5,
             f"{row['beta_HDD']:.1f}",
-            ha="center", va="bottom", fontsize=10.5, fontweight="bold",
+            ha="center",
+            va="bottom",
+            fontsize=10.5,
+            fontweight="bold",
         )
 
     ax.set_ylim(bottom=agg["ci_low"].min() - 10)
@@ -445,7 +554,8 @@ def plot_beta_par_periode(results_df: pd.DataFrame) -> None:
     ax.set_ylabel("β HDD (MW/°C·jour)")
     ax.set_title(
         "Évolution de la thermosensibilité électrique française par période",
-        fontsize=13, fontweight="bold",
+        fontsize=13,
+        fontweight="bold",
     )
     ax.yaxis.set_major_formatter(mticker.FormatStrFormatter("%g MW"))
     plt.tight_layout()
@@ -477,7 +587,8 @@ def plot_heatmap_beta_croise(df_pivot: pd.DataFrame) -> None:
     n_cols = len(cols_display)
 
     fig, axes = plt.subplots(
-        1, n_cols,
+        1,
+        n_cols,
         figsize=(3 * len(cols_periode) + (2 if has_delta else 0) + 1, 8),
         gridspec_kw={"width_ratios": widths},
     )
@@ -490,10 +601,13 @@ def plot_heatmap_beta_croise(df_pivot: pd.DataFrame) -> None:
     for i, col in enumerate(cols_periode):
         sns.heatmap(
             df_pivot[[col]],
-            annot=True, fmt=".0f",
+            annot=True,
+            fmt=".0f",
             cmap="YlOrRd",
-            vmin=vmin, vmax=vmax,
-            linewidths=0.5, linecolor="white",
+            vmin=vmin,
+            vmax=vmax,
+            linewidths=0.5,
+            linecolor="white",
             cbar=(i == len(cols_periode) - 1),
             cbar_kws={"label": "β HDD (MW/°C·jour)", "shrink": 0.6},
             ax=axes[i],
@@ -506,14 +620,19 @@ def plot_heatmap_beta_croise(df_pivot: pd.DataFrame) -> None:
 
     if has_delta:
         delta_data = df_pivot[[delta_col]]
-        dlim = max(abs(float(delta_data.values.min())),
-                   abs(float(delta_data.values.max())))
+        dlim = max(
+            abs(float(delta_data.values.min())),
+            abs(float(delta_data.values.max())),
+        )
         sns.heatmap(
             delta_data,
-            annot=True, fmt=".1f",
+            annot=True,
+            fmt=".1f",
             cmap="RdBu",
-            vmin=-dlim, vmax=dlim,
-            linewidths=0.5, linecolor="white",
+            vmin=-dlim,
+            vmax=dlim,
+            linewidths=0.5,
+            linecolor="white",
             cbar_kws={"label": "Δ% (2016→2024)", "shrink": 0.6},
             ax=axes[-1],
         )
@@ -523,7 +642,9 @@ def plot_heatmap_beta_croise(df_pivot: pd.DataFrame) -> None:
 
     fig.suptitle(
         "Matrice β HDD — Région × Période (MW/°C·jour)",
-        fontsize=13, fontweight="bold", y=1.01,
+        fontsize=13,
+        fontweight="bold",
+        y=1.01,
     )
     plt.tight_layout()
     _save("heatmap_beta_croise.png")
@@ -552,7 +673,8 @@ def plot_variation_thermosensibilite(df_pivot: pd.DataFrame) -> None:
     if delta_col not in df_delta.columns:
         if p0 not in df_delta.columns or p1 not in df_delta.columns:
             warnings.warn(
-                "Colonnes de périodes manquantes — graphique ignoré.")
+                "Colonnes de périodes manquantes — graphique ignoré."
+            )
             return
         df_delta[delta_col] = (
             (df_delta[p1] - df_delta[p0]) / df_delta[p0] * 100
@@ -571,21 +693,29 @@ def plot_variation_thermosensibilite(df_pivot: pd.DataFrame) -> None:
 
     fig, ax = plt.subplots(figsize=(9, 6))
     bars = ax.barh(
-        df_delta.index, df_delta[delta_col],
-        color=colors, height=0.6, zorder=3,
+        df_delta.index,
+        df_delta[delta_col],
+        color=colors,
+        height=0.6,
+        zorder=3,
     )
 
     for bar, val in zip(bars, df_delta[delta_col]):
         ax.text(
-            val - 0.15, bar.get_y() + bar.get_height() / 2,
+            val - 0.15,
+            bar.get_y() + bar.get_height() / 2,
             f"{val:.1f} %",
-            ha="right", va="center", fontsize=9,
+            ha="right",
+            va="center",
+            fontsize=9,
         )
 
     ax.axvline(0, color="#333", linewidth=0.8)
     ax.set_title(
         "Variation de thermosensibilité 2016 → 2024 par région",
-        fontsize=13, fontweight="bold", pad=12,
+        fontsize=13,
+        fontweight="bold",
+        pad=12,
     )
     ax.set_xlabel("Variation relative du β HDD (%)")
     ax.xaxis.set_major_formatter(mticker.FormatStrFormatter("%g %%"))
@@ -667,13 +797,18 @@ def plot_carte_choroplethe(df_beta_region: pd.DataFrame) -> None:
             ax.annotate(
                 f"{row['beta_HDD']:.0f}",
                 xy=(centroid.x, centroid.y),
-                ha="center", va="center",
-                fontsize=8, fontweight="bold", color="#222",
+                ha="center",
+                va="center",
+                fontsize=8,
+                fontweight="bold",
+                color="#222",
             )
 
     ax.set_title(
         "Thermosensibilité électrique régionale — β HDD moyen (2016–2024)",
-        fontsize=13, fontweight="bold", pad=14,
+        fontsize=13,
+        fontweight="bold",
+        pad=14,
     )
     ax.axis("off")
     plt.tight_layout()
@@ -714,12 +849,14 @@ def plot_beta_annuel(df: pd.DataFrame) -> None:
             cov_type="HC3"
         )
         ci = res.conf_int().loc["HDD"]
-        rows.append({
-            "annee": annee,
-            "beta_HDD": res.params["HDD"],
-            "ci_low": ci[0],
-            "ci_high": ci[1],
-        })
+        rows.append(
+            {
+                "annee": annee,
+                "beta_HDD": res.params["HDD"],
+                "ci_low": ci[0],
+                "ci_high": ci[1],
+            }
+        )
 
     if not rows:
         warnings.warn("Aucune données suffisante pour plot_beta_annuel.")
@@ -729,20 +866,31 @@ def plot_beta_annuel(df: pd.DataFrame) -> None:
 
     fig, ax = plt.subplots(figsize=(11, 5))
     ax.fill_between(
-        df_ann["annee"], df_ann["ci_low"], df_ann["ci_high"],
-        alpha=0.18, color=CONSO_COLOR, label="IC 95 %",
+        df_ann["annee"],
+        df_ann["ci_low"],
+        df_ann["ci_high"],
+        alpha=0.18,
+        color=CONSO_COLOR,
+        label="IC 95 %",
     )
     ax.plot(
-        df_ann["annee"], df_ann["beta_HDD"],
-        color=CONSO_COLOR, linewidth=2.2, marker="o", markersize=7,
+        df_ann["annee"],
+        df_ann["beta_HDD"],
+        color=CONSO_COLOR,
+        linewidth=2.2,
+        marker="o",
+        markersize=7,
         label="β HDD estimé (MW/°C·jour)",
     )
 
     z = np.polyfit(df_ann["annee"], df_ann["beta_HDD"], 1)
     x_line = np.linspace(df_ann["annee"].min(), df_ann["annee"].max(), 100)
     ax.plot(
-        x_line, np.polyval(z, x_line),
-        color=TEMP_COLOR, linewidth=1.5, linestyle="--",
+        x_line,
+        np.polyval(z, x_line),
+        color=TEMP_COLOR,
+        linewidth=1.5,
+        linestyle="--",
         label=f"Tendance : {z[0]:.2f} MW/an",
     )
 
@@ -752,7 +900,8 @@ def plot_beta_annuel(df: pd.DataFrame) -> None:
     ax.set_title(
         "Évolution annuelle de la thermosensibilité électrique (2016–2024)\n"
         "avec intervalles de confiance à 95 %",
-        fontsize=13, fontweight="bold",
+        fontsize=13,
+        fontweight="bold",
     )
     ax.legend(frameon=False)
     plt.tight_layout()
@@ -786,14 +935,14 @@ def plot_residus_modele(df: pd.DataFrame) -> None:
             df_panel[col] = df_panel[col].astype(int)
         else:
             warnings.warn(
-                f"Colonne '{col}' absente — exclue du modèle résidus.")
+                f"Colonne '{col}' absente — exclue du modèle résidus."
+            )
 
     regressors = ["HDD", "is_hiver"] + [
         c for c in ("is_weekend", "vague_froid") if c in df_panel.columns
     ]
     df_panel = (
-        df_panel
-        .set_index(["region", "Date_dt"])
+        df_panel.set_index(["region", "Date_dt"])
         .sort_index()
         .dropna(subset=["consommation"] + regressors)
     )
@@ -811,7 +960,9 @@ def plot_residus_modele(df: pd.DataFrame) -> None:
     fig, axes = plt.subplots(1, 3, figsize=(16, 5))
     fig.suptitle(
         "Diagnostics des résidus — Modèle PanelOLS global",
-        fontsize=13, fontweight="bold", y=1.02,
+        fontsize=13,
+        fontweight="bold",
+        y=1.02,
     )
 
     # (a) Résidus vs valeurs ajustées
@@ -830,8 +981,9 @@ def plot_residus_modele(df: pd.DataFrame) -> None:
     axes[1].tick_params(axis="x", labelrotation=30)
 
     # (c) QQ-plot
-    sm.qqplot(resid, line="s", ax=axes[2], alpha=0.3,
-              markersize=2, color="#3266ad")
+    sm.qqplot(
+        resid, line="s", ax=axes[2], alpha=0.3, markersize=2, color="#3266ad"
+    )
     axes[2].set_title("(c) QQ-plot des résidus")
     axes[2].set_xlabel("Quantiles théoriques")
     axes[2].set_ylabel("Quantiles observés")
