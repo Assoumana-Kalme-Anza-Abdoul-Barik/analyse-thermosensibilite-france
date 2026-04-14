@@ -1,93 +1,202 @@
-# thermosensibilite-electricite-france
+# 🌡️ Thermosensibilité de l'électricité en France
 
+## 📌 Description
 
+Ce projet vise à analyser la **thermosensibilité de la consommation électrique en France**, c'est-à-dire l'impact des variations de température sur la demande d'électricité.
 
-## Getting started
+Il s'inscrit dans une démarche de **data science complète**, incluant :
+- acquisition de données
+- traitement et enrichissement
+- modélisation économétrique
+- visualisation avancée
+- validation statistique
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+---
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## 🎯 Objectifs
 
-## Add your files
+- 📥 Collecter et exploiter des données climatiques et énergétiques  
+- 📈 Modéliser la relation température ↔ consommation (OLS / PanelOLS)  
+- 📊 Visualiser les résultats (graphiques, cartes interactives)  
+- 🧪 Valider les modèles (tests économétriques)  
+- ⚙️ Construire un pipeline reproductible et maintenable  
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+---
 
+## 🧠 Pipeline Data Science
+
+Le projet suit un pipeline structuré :
+
+1. **Acquisition**  
+   - Données Eco2Mix (électricité)  
+   - Données météo  
+
+2. **Traitement**  
+   - Nettoyage et fusion des datasets  
+   - Création des variables (HDD, saison, etc.)
+
+3. **Visualisation**  
+   - Analyse exploratoire  
+   - Graphiques et cartes interactives  
+
+4. **Modélisation**  
+   - Régressions OLS / PanelOLS  
+   - Estimation des coefficients de thermosensibilité  
+
+5. **Audit économétrique**  
+   - Stationnarité  
+   - Test de Hausman  
+   - Multicolinéarité (VIF)
+
+---
+
+## 🗂️ Structure du projet
+
+````
+
+thermosensibilite-electricite-france/
+│
+├── data/                  # Données brutes et transformées
+├── src/                   # Code source principal
+│   ├── preprocessing.py
+│   ├── model.py
+│   ├── visualization.py
+│   ├── eda.py
+│   └── ...
+│
+├── audit/                 # Tests économétriques
+├── tests/                 # Tests unitaires
+├── notebooks/             # Analyses exploratoires
+├── requirements.txt       # Dépendances
+├── main.py                # Pipeline principal
+└── README.md
+
+````
+
+---
+
+## ⚙️ Installation
+
+### 1. Cloner le projet
+
+```bash
+git clone https://forge.univ-lyon1.fr/p2400148/thermosensibilite-electricite-france.git
+cd thermosensibilite-electricite-france
+````
+
+### 2. Créer un environnement virtuel
+
+```bash
+python -m venv venv
+source venv/bin/activate      # Mac/Linux
+venv\Scripts\activate         # Windows
 ```
-cd existing_repo
-git remote add origin https://forge.univ-lyon1.fr/p2400148/thermosensibilite-electricite-france.git
-git branch -M main
-git push -uf origin main
+
+### 3. Installer les dépendances
+
+```bash
+pip install -r requirements.txt
 ```
 
-## Integrate with your tools
+---
 
-- [ ] [Set up project integrations](https://forge.univ-lyon1.fr/p2400148/thermosensibilite-electricite-france/-/settings/integrations)
+## 🚀 Utilisation
 
-## Collaborate with your team
+Lancer le pipeline complet :
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+```bash
+python main.py
+```
 
-## Test and Deploy
+Le pipeline exécute automatiquement :
 
-Use the built-in continuous integration in GitLab.
+* le preprocessing
+* la modélisation
+* l’audit économétrique
+* la génération de visualisations
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+---
 
-***
+## 📊 Visualisations
 
-# Editing this README
+Le projet inclut :
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+* 📈 Scatter température vs consommation
+* ❄️ Analyse hiver vs été
+* 🗺️ Carte interactive des données
+* 🔥 Heatmap des coefficients β
+* 📊 Graphiques par région et période
 
-## Suggestions for a good README
+---
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+## 🧪 Qualité du code
 
-## Name
-Choose a self-explaining name for your project.
+Le projet suit des standards professionnels :
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+* ✅ PEP8 (Black)
+* ✅ Typage (mypy)
+* ✅ Tests unitaires (`unittest`)
+* ✅ Linting (`pycodestyle`)
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+### Vérification
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+```bash
+black .
+pycodestyle .
+python -m unittest
+```
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+---
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+## 🔄 Workflow Git
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+* Branche principale : `main`
+* Développement par features :
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+  * `feature/modelisation`
+  * `feature/visualisation`
+  * `feature/reporting`
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+### Bonnes pratiques :
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+* ✔ Merge Request obligatoire
+* ✔ Suppression des branches après merge
+* ✔ Commits clairs (conventional commits)
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+---
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+## 📈 Résultats attendus
 
-## License
-For open source projects, say how it is licensed.
+* Estimation de la thermosensibilité électrique
+* Analyse régionale et temporelle
+* Visualisations exploitables
+* Modèle économétrique validé
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+---
+
+## 👥 Équipe
+
+Projet réalisé dans le cadre du Master DARM / M2ES.
+
+* 👤 Cheick Seko BAKAYOKO
+* 👤 Abdoul Barik ASSOUMANA
+* 👤 Elavagnon Mathias Adjedjogo
+* 👤 Primos Apélété ATTISSO
+
+---
+
+## 🚀 Roadmap
+
+* [x] Acquisition des données
+* [x] Préprocessing
+* [x] Modélisation
+* [x] Visualisation
+* [x] Tests économétriques
+* [x] Reporting HTML
+* [x] Dashboard interactif
+
+---
+
+## 📜 Licence
+
+Projet académique – usage pédagogique.
