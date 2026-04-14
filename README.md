@@ -176,7 +176,7 @@ python -m unittest
 
 ## 👥 Équipe
 
-Projet réalisé dans le cadre du Master DARM / M2ES.
+Projet réalisé dans le cadre du Master 2 Eco Stat.
 
 * 👤 Cheick Seko BAKAYOKO
 * 👤 Abdoul Barik ASSOUMANA
